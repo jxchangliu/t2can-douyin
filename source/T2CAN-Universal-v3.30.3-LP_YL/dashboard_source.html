@@ -667,6 +667,41 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 .installRisk summary{cursor:pointer;font-weight:680;margin:12px 0 5px}
 .installRisk .legalReferences a{font-weight:650}
 </style>
+<style id="homePolish">
+body.t2-2027 .page[data-page="home"]{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+body.t2-2027 .page[data-page="home"] .sectionhead.tight{padding:14px 2px 8px}
+body.t2-2027 .page[data-page="home"] .sectiontitle{font-size:17px;font-weight:700;letter-spacing:-.025em}
+body.t2-2027 .homeGroupTitle{margin:18px 2px 8px;font-size:11px;font-weight:720;letter-spacing:.04em;color:var(--field-ink);opacity:.72}
+body.t2-2027 .homeStatusCard,body.t2-2027 .page[data-page="home"] .hero{margin:0;padding:18px;background:var(--surf);border:1px solid var(--line);border-radius:22px;text-align:left;box-shadow:none}
+body.t2-2027 .page[data-page="home"] .modeRow{height:auto;font-size:12px}
+body.t2-2027 .mode,body.t2-2027 .page[data-page="home"] .mode{margin:13px 0 8px;font-size:clamp(34px,10vw,43px);line-height:1;font-weight:520;letter-spacing:-.045em;white-space:normal}
+body.t2-2027 .modeSub{font-size:12px;line-height:1.45;white-space:normal;text-overflow:clip}
+body.t2-2027 .metrics,body.t2-2027 #homeMetrics{gap:8px;margin-top:18px}
+body.t2-2027 .metric,body.t2-2027 #homeMetrics .metric{padding:11px 12px;background:var(--field);border:1px solid var(--line);border-radius:14px;text-align:left}
+body.t2-2027 .metric .k{margin-top:4px;font-size:9.5px}
+body.t2-2027 .metric .v,body.t2-2027 #homeMetrics .metric .v{font-size:20px}
+body.t2-2027 .quickStrip,body.t2-2027 #homeQuickStrip{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+body.t2-2027 #homeQuickStrip.tuCols2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+body.t2-2027 .quickMini{min-height:76px;height:auto;padding:13px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;background:var(--surf);border:1px solid var(--line)!important;border-radius:18px}
+body.t2-2027 .quickMini:nth-child(3){grid-column:1/-1}
+body.t2-2027 .quickMini .qt{grid-column:1;grid-row:1;min-height:0;justify-content:flex-start;font-size:13px;white-space:normal}
+body.t2-2027 .quickMini .qs{grid-column:1;grid-row:2;margin-top:4px;font-size:10px;white-space:normal;text-align:left}
+body.t2-2027 .quickMini .toggle{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+body.t2-2027 .homeInjectionGrid{margin-top:0!important;gap:8px!important}
+body.t2-2027 .homeBus{padding:14px 15px;border-radius:18px}
+body.t2-2027 .homeBusName{font-size:11.5px}
+body.t2-2027 .homeBusVal{margin-top:11px;font-size:20px}
+body.t2-2027 .homeBusMeta{font-size:10px}
+body.t2-2027 .homeR79Card{padding:15px 16px;border-radius:18px}
+body.t2-2027 .homeFeatureV{margin-top:7px;font-size:21px}
+body.t2-2027 .homeFeatureReason,body.t2-2027 .homeFeatureLast{font-size:10px}
+body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%;bottom:-14px;transform:translateX(-50%);width:min(520px,100vw);height:92px;background:linear-gradient(to top,var(--bg) 0%,var(--bg) 58%,transparent 100%);pointer-events:none}
+@media(max-width:410px){
+  body.t2-2027 .quickStrip,body.t2-2027 #homeQuickStrip,body.t2-2027 #homeQuickStrip.tuCols2{grid-template-columns:1fr!important}
+  body.t2-2027 .quickMini:nth-child(3){grid-column:auto}
+  body.t2-2027 .homeInjectionGrid{grid-template-columns:1fr!important;grid-template-rows:auto!important;grid-template-areas:"cana" "canb" "r79"!important}
+}
+</style>
 </head>
 <body class="t2-2027 boot-checking" data-ap="STANDBY">
 <div id="bootStatus" role="status">正在读取设备状态…</div>
@@ -777,24 +812,27 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <div class="listrow" id="homeTlsscNorebootRow"><div><div class="listkey">EAP 自动恢复</div><div class="listdesc" id="homeTlsscNorebootDesc">开启EAP后，设备重启时自动恢复，无需重启车机</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscNoreboot">--</span><label class="toggle"><input id="homeTlsscNoreboot" type="checkbox" disabled/><span class="track"></span></label></div></div>
 </section>
 <div id="homeTlsscStatus" role="status" class="listdesc"></div>
-<section class="hero"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">辅助驾驶未开启</span></div><div class="mode" id="apMode">待机</div><div class="modeSub" id="apModeSub">开启辅助驾驶后，这里会显示运行状态。</div><div class="metrics" id="homeMetrics">
+<div class="homeGroupTitle">车辆状态</div>
+<section class="card hero homeStatusCard"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">等待车辆数据</span></div><div class="mode" id="apMode">车辆未连接</div><div class="modeSub" id="apModeSub">车辆唤醒并收到 CAN 数据后，这里会显示辅助驾驶状态。</div><div class="metrics" id="homeMetrics">
 <div class="metric"><div class="v" id="torque">—</div><div class="k" id="homeNagSignalLabel">方向盘扭矩（Nm）</div></div>
 <div class="metric" id="homeBlinkMetric"><div class="v" id="blinkerState">—</div><div class="k">转向灯</div></div>
 <div class="metric visuallyHidden" id="homeNagMetric"><div class="v" id="nagState">—</div><div class="k">NAG</div></div>
 </div></section>
+<div class="homeGroupTitle">快捷控制</div>
 <section class="card quickStrip threeCols tuCols3" id="homeQuickStrip">
 <div class="quickMini" id="nagQuickTile"><div class="qt">方向盘提醒辅助</div><div class="qs" id="nagModeSub">辅助方式</div><label class="toggle"><input id="nagToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini" id="blinkQuickTile"><div class="qt">变道自动打灯</div><div class="qs" id="blinkSub">仅导航辅助驾驶</div><label class="toggle"><input id="blinkToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini"><div class="qt">红绿灯启停</div><div class="qs">仅辅助驾驶时</div><label class="toggle"><input id="tlsscToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini tuUiHidden" id="alcQuickTile"><div class="qt">非高速 ALC</div><div class="qs" id="alcQuickSub">关闭 · 原厂</div><label class="toggle"><input id="alcQuickToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
+<div class="homeGroupTitle">系统状态</div>
 <div class="homeInjectionGrid">
 <section class="card homeFeatureCard homeR79Card">
 <div class="homeInjectionCopy"><div class="homeFeatureK">R79 功能状态</div><div class="homeFeatureV warn" id="homeR79State">等待车辆数据</div><div class="homeFeatureReason" id="homeR79Reason">—</div><div class="homeFeatureLast">上次发送 <span id="homeR79Last">—</span> 前</div></div>
 <div class="homeInjectionStats"><div><div class="homeMetaK">发送成功</div><div class="homeMetaV" id="homeR79TxOk">0</div></div><div><div class="homeMetaK">发送失败</div><div class="homeMetaV" id="homeR79TxFail">0</div></div></div>
 </section>
-<section class="card homeBus homeCanACard"><div class="homeBusTop"><div class="homeBusName" data-role="PARTY" id="homeCanAName">CAN A</div><div class="badge" id="canABadge">—</div></div><div class="homeBusVal" id="canATraffic">等待数据</div><div class="homeBusMeta" id="canAAge">暂未收到车辆数据</div></section>
-<section class="card homeBus homeCanBCard"><div class="homeBusTop"><div class="homeBusName" data-role="VH" id="homeCanBName">CAN B</div><div class="badge" id="canBBadge">—</div></div><div class="homeBusVal" id="canBTraffic">等待数据</div><div class="homeBusMeta" id="canBAge">暂未收到车辆数据</div></section>
+<section class="card homeBus homeCanACard"><div class="homeBusTop"><div class="homeBusName" data-role="BODY" id="homeCanAName">CAN A · 车身</div><div class="badge" id="canABadge">—</div></div><div class="homeBusVal" id="canATraffic">等待数据</div><div class="homeBusMeta" id="canAAge">暂未收到车辆数据</div></section>
+<section class="card homeBus homeCanBCard"><div class="homeBusTop"><div class="homeBusName" data-role="CHASSIS" id="homeCanBName">CAN B · 底盘</div><div class="badge" id="canBBadge">—</div></div><div class="homeBusVal" id="canBTraffic">等待数据</div><div class="homeBusMeta" id="canBAge">暂未收到车辆数据</div></section>
 </div>
 </main>
 <main class="page" data-page="devices">
@@ -1355,7 +1393,7 @@ function saveDownloadedBlob(blob,name){const url=URL.createObjectURL(blob),a=doc
 async function downloadResearchCaptureCsv(){if(downloadManaged)return;downloadInProgress=true;downloadManaged=true;downloadStartedAt=Date.now();setDownloadProgress(0);try{const response=await fetch('/api/researchcapture/log.csv',{cache:'no-store'});if(!response.ok)throw Error(response.status);const totalRows=Math.max(0,Number(response.headers.get('X-T2CAN-CSV-Rows'))||0);if(!response.body){const blob=await response.blob();setDownloadProgress(100);saveDownloadedBlob(blob,'CAN_Research_Capture.csv');;return}const reader=response.body.getReader(),decoder=new TextDecoder(),parts=[];let carry='',doneRows=0,lastPct=-1;for(;;){const read=await reader.read();if(read.done)break;const value=read.value;if(!value)continue;parts.push(value);const text=carry+decoder.decode(value,{stream:true}),lines=text.split('\n');carry=lines.pop()||'';for(const line of lines)if(researchCsvIsDataRow(line.replace(/\r$/,'')))doneRows++;if(totalRows>0){const pct=Math.min(99,Math.floor(doneRows*100/totalRows));if(pct!==lastPct){lastPct=pct;setDownloadProgress(pct)}}}const tail=carry+decoder.decode();if(researchCsvIsDataRow(tail.replace(/\r$/,'')))doneRows++;setDownloadProgress(100);const blob=new Blob(parts,{type:'text/csv'});parts.length=0;saveDownloadedBlob(blob,'CAN_Research_Capture.csv');;await new Promise(r=>setTimeout(r,350))}catch(e){}finally{downloadInProgress=false;downloadManaged=false;downloadProgress=null;setConn(Date.now()-lastOk<=4200)}}
 function fmtUptime(s){s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return h?`${h}h ${m}m ${ss}s`:m?`${m}m ${ss}s`:`${ss}s`}
 function modeInfo(ds,valid){if(!valid&&Number(ds)!==255)return['AP UNKNOWN','warn compact'];switch(Number(ds)){case 0:case 1:case 2:return['OFF',''];case 3:return['AUTOSTEER','good apEngaged'];case 4:return['AUTOSTEER · RESTRICTED','warn compact'];case 5:return['NOA','good apEngaged'];case 6:return['FSD','good'];case 8:return['ABORTING','warn'];case 9:return['ABORTED','warn'];case 14:return['FAULT','bad'];case 15:return['SNA','warn'];case 255:return['AP UNKNOWN','warn compact'];default:return['STATE '+ds,'warn']}}
-function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{state:'AUTOSTEER',title:"自动转向",label:"辅助驾驶已开启 · 自动转向",sub:"进入导航辅助驾驶后，可使用变道自动打灯。"};if(valid&&n===4)return{state:'AUTOSTEER',title:"转向受限",label:"辅助驾驶已开启 · 自动转向受限",sub:"请留意车辆提示，进入导航辅助驾驶后才能自动打灯。"};if(valid&&n===5)return{state:'NOA',title:"导航辅助",label:"导航辅助驾驶已开启",sub:"导航辅助驾驶正在运行。"};if(valid&&n===6)return{state:'NOA',title:"FSD 辅助",label:"FSD 辅助驾驶已开启",sub:"FSD 辅助驾驶正在运行。"};if(valid&&[0,1,2].includes(n))return{state:'STANDBY',title:"待机",label:"辅助驾驶未开启",sub:"开启辅助驾驶后，这里会显示运行状态。"};return{state:'STANDBY',title:"等待数据",label:"暂未读取到辅助驾驶状态",sub:"请确认车辆已唤醒，CAN A 和 CAN B 已收到数据。"}}
+function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{state:'AUTOSTEER',title:"自动转向",label:"辅助驾驶已开启 · 自动转向",sub:"进入导航辅助驾驶后，可使用变道自动打灯。"};if(valid&&n===4)return{state:'AUTOSTEER',title:"转向受限",label:"辅助驾驶已开启 · 自动转向受限",sub:"请留意车辆提示，进入导航辅助驾驶后才能自动打灯。"};if(valid&&n===5)return{state:'NOA',title:"导航辅助",label:"导航辅助驾驶已开启",sub:"导航辅助驾驶正在运行。"};if(valid&&n===6)return{state:'NOA',title:"FSD 辅助",label:"FSD 辅助驾驶已开启",sub:"FSD 辅助驾驶正在运行。"};if(valid&&[0,1,2].includes(n))return{state:'STANDBY',title:"待机",label:"辅助驾驶未开启",sub:"开启辅助驾驶后，这里会显示运行状态。"};return{state:'STANDBY',title:"车辆未连接",label:"等待车辆数据",sub:"车辆唤醒并收到 CAN 数据后，这里会显示辅助驾驶状态。"}}
 function renderApPresentation(ds,valid){const p=apPresentation(ds,valid);document.body.dataset.ap=p.state;$('apMode').textContent=p.title;$('apMode').className='mode';$('apModeLabel').textContent=p.label;$('apModeSub').textContent=p.sub;return p}
 const TURN={0:'IDLE',2:'RIGHT',4:'UP_2',6:'LEFT',7:'LEFT legacy',8:'DOWN_2'};const ALC={0:'DISABLED',1:'NO LANES',2:'SONICS INVALID',3:'TP FOLLOW',4:'EXITING HIGHWAY',5:'VEHICLE SPEED',6:'AVAILABLE LEFT',7:'AVAILABLE RIGHT',8:'AVAILABLE BOTH',9:'IN PROGRESS LEFT',10:'IN PROGRESS RIGHT',11:'WAIT SIDE LEFT',12:'WAIT SIDE RIGHT',13:'WAIT FWD LEFT',14:'WAIT FWD RIGHT',15:'ABORT OBST LEFT',16:'ABORT OBST RIGHT',17:'POOR VIEW',18:'LC HEALTH BAD',19:'BLINKER OFF',20:'ABORT OTHER',21:'SOLID LANE',22:'TTC LEFT',23:'TTC+USS LEFT',24:'TTC RIGHT',25:'TTC+USS RIGHT',26:'LANE TYPE LEFT',27:'LANE TYPE RIGHT',28:'WAIT HANDS ON',29:'TIMEOUT',30:'MISSION INVALID',31:'SNA'};
 async function jget(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(r.status);ok();return r.json()}async function post(url){const r=await fetch(url,{method:'POST'});if(!r.ok&&!([202].includes(r.status)))throw Error(r.status);ok();return r}async function featurePostJson(url){const r=await fetch(url,{method:'POST'});let body=null;try{body=await r.json()}catch(e){}if(!r.ok)throw new Error(body?.error||('HTTP '+r.status));ok();return body||{}}
@@ -2670,7 +2708,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   function applyProfile(s){
     profileStatus=s;window.__t2ProfileId=Number(s.profile);document.body.classList.toggle('modelSProfile',Number(s.profile)===6);q('fsdLabSection')?.classList.toggle('hiddenByProfile',Number(s.profile)===6||![2,3].includes(Number(s.topology)));window.__t2TopologyId=Number(s.topology);window.__t2PreheatSupported=!!s.preheatSupported;window.__t2PedalMapSupported=!!s.pedalMapSupported;window.__t2AdvancedEapSupported=!!s.advancedEapSupported;window.__t2TurnSignalSupported=Number(s.turn)!==0;window.__t2NagSupported=!!s.nagSupported;window.__t2NagTorqueSupported=!!s.nagTorqueSupported;window.__t2NagTsl9Supported=!!s.nagTsl9Supported;window.__t2CanBName=s.canB||'';renderR79Hw3(r79Hw3Saved);const p=PROFILES[Number(s.profile)],t=TOPOLOGIES[Number(s.topology)];if(!p||!t)return;
     q('activeProfileModel').textContent=p.name;q('activeProfileBadge').textContent=p.badge;q('activeProfileCan').textContent=s.topologyName||t.name;q('activeProfileTurn').textContent=turnText(s.turn);q('activeProfileCaps').textContent=[s.nagSupported?'✓ NAG':'— NAG',s.advancedEapSupported?'✓ ADV EAP':'— ADV EAP',s.euUnlockSupported?'✓ EU UNLOCK':'— EU UNLOCK'].join(' · ');
-    const a=q('homeCanAName'),b=q('homeCanBName');if(a){a.textContent='CAN A';a.dataset.role=s.canA||t.canA.replace('CAN A · ','')}if(b){b.textContent='CAN B';b.dataset.role=s.canB||t.canB.replace('CAN B · ','')}
+    const a=q('homeCanAName'),b=q('homeCanBName'),roleText={BODY:'车身',CHASSIS:'底盘',PARTY:'车身功能',VH:'车辆控制'},aRole=s.canA||t.canA.replace('CAN A · ',''),bRole=s.canB||t.canB.replace('CAN B · ','');if(a){a.textContent='CAN A · '+(roleText[aRole]||aRole||'—');a.dataset.role=aRole}if(b){b.textContent='CAN B · '+(roleText[bRole]||bRole||'—');b.dataset.role=bRole}
     const nagSupported=!!s.nagSupported,advSupported=!!s.advancedEapSupported;
     q('nagQuickTile')?.classList.toggle('hiddenByProfile',!nagSupported);q('homeNagMetric')?.classList.toggle('hiddenByProfile',!nagSupported);q('nagSettingsRow')?.classList.toggle('hiddenByProfile',!nagSupported);q('nagModeHSettingsRow')?.classList.toggle('hiddenByProfile',!nagSupported);
     q('blinkQuickTile')?.classList.toggle('hiddenByProfile',!advSupported);q('homeBlinkMetric')?.classList.toggle('hiddenByProfile',!advSupported);q('blinkSettingsRow')?.classList.toggle('hiddenByProfile',!advSupported);
