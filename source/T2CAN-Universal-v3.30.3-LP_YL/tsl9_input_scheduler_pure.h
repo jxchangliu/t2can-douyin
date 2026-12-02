@@ -32,11 +32,23 @@ static constexpr uint16_t TSL9_INPUT_MANUAL_QUIET_MS_PURE = 300u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_MIN_MS_PURE = 2000u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_MAX_MS_PURE = 3000u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_QUANTUM_MS_PURE = 100u;
+static_assert(TSL9_INPUT_REPEAT_MIN_MS_PURE >= 2000u,
+              "TSL9 warning replay must stay throttled to at least two seconds");
 static constexpr uint16_t TSL9_INPUT_VOLUME_TEMPLATE_MAX_AGE_MS_PURE = 1000u;
 static constexpr uint16_t TSL9_INPUT_SPEED_TEMPLATE_MAX_AGE_MS_PURE = 250u;
 static constexpr uint8_t TSL9_INPUT_MUX1_PURE = 1u;
 static constexpr uint8_t TSL9_INPUT_PATTERN_FOUR_STEP_PURE = 0u;
 static constexpr uint8_t TSL9_INPUT_PATTERN_PAIR_PURE = 1u;
+static constexpr int8_t TSL9_INPUT_FOUR_STEP_TICKS_PURE[4] = {1, 0, -1, 0};
+static constexpr int8_t TSL9_INPUT_PAIR_TICKS_PURE[2] = {1, -1};
+static_assert(TSL9_INPUT_FOUR_STEP_TICKS_PURE[0] +
+                  TSL9_INPUT_FOUR_STEP_TICKS_PURE[1] +
+                  TSL9_INPUT_FOUR_STEP_TICKS_PURE[2] +
+                  TSL9_INPUT_FOUR_STEP_TICKS_PURE[3] == 0,
+              "TSL9 four-step input must have zero net scroll");
+static_assert(TSL9_INPUT_PAIR_TICKS_PURE[0] +
+                  TSL9_INPUT_PAIR_TICKS_PURE[1] == 0,
+              "TSL9 paired input must have zero net scroll");
 
 enum Tsl9InputCommandKindPure : uint8_t {
   TSL9_INPUT_COMMAND_NONE_PURE = 0,
@@ -451,10 +463,9 @@ class Tsl9InputSchedulerPure {
   }
 
   Tsl9InputCommandPure currentStepCommand() const {
-    static constexpr int8_t fourStepTicks[4] = {1, 0, -1, 0};
-    static constexpr int8_t pairTicks[2] = {1, -1};
     const int8_t tick = actionPattern_ == TSL9_INPUT_PATTERN_PAIR_PURE
-        ? pairTicks[step_] : fourStepTicks[step_];
+        ? TSL9_INPUT_PAIR_TICKS_PURE[step_]
+        : TSL9_INPUT_FOUR_STEP_TICKS_PURE[step_];
     return {TSL9_INPUT_COMMAND_STEP_PURE, actionMode_, step_,
             (int8_t)(actionMode_ == TSL9_INPUT_MODE_LEFT_VOLUME_PURE
                          ? tick : 0),
