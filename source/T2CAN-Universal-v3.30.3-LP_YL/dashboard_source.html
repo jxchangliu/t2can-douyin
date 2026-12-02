@@ -674,39 +674,39 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
   <div class="installInner">
     <header class="installTop"><span class="installBadge" id="firmwareInstallStepLabel">第 1 步，共 3 步</span></header>
     <h1 id="firmwareInstallTitle" tabindex="-1">首次安装指引</h1>
-    <p class="installSub" id="firmwareInstallSub">请从 GitHub 自行获取开源程序，或使用已核对来源和版本的本地固件包。请根据板子状态选择安装方式并自行安装。</p>
+    <p class="installSub" id="firmwareInstallSub">本流程从 GitHub 开源项目拉取源码与安装信息。源码版本、板型核对、编译、刷写和安装均由用户本人确认并自行完成。</p>
     <aside class="installWarning" aria-label="使用范围"><strong>仅限台架和获准的封闭场地测试</strong><p>禁止在公共道路和公众可通行场所使用。禁止用于违法活动或未经授权的车辆改装。</p></aside>
     <div class="installTrack">
       <progress id="firmwareInstallProgress" max="3" value="1" aria-label="安装步骤进度"></progress>
-      <ol class="installSteps"><li aria-current="step">1. 获取固件</li><li>2. 自行安装</li><li id="firmwareInstallLastStep">3. 选择车型</li></ol>
+      <ol class="installSteps"><li aria-current="step">1. 拉取 GitHub 源码</li><li>2. 用户自行安装</li><li id="firmwareInstallLastStep">3. 选择车型</li></ol>
     </div>
     <div id="firmwareInstallMethod">
       <div class="installCard">
         <fieldset>
           <legend>选择安装方式</legend>
-          <label class="installChoice"><input type="radio" name="installRoute" value="local" checked><span><b>使用板载固件</b><small>从当前板卡拉取固件状态。</small></span></label>
+          <label class="installChoice"><input type="radio" name="installRoute" value="local" checked><span><b>从 GitHub 拉取源码</b><small>拉取公开项目源码与安装信息，由用户本人核对并自行安装。</small></span></label>
           <label class="installChoice"><input type="radio" name="installRoute" value="usb"><span><b>电脑端 USB 刷写</b><small>适用于空白板首刷。请到电脑端使用 USB 数据线和匹配的全量固件。</small></span></label>
         </fieldset>
         <p class="installHelp" id="firmwareInstallRouteHelp" hidden>空白板需要在电脑端完成 USB 刷写。刷写进度以电脑工具为准。</p>
-        <a href="https://github.com/zhangjunhou/t2can-waveshare-s3-can-2ch" target="_blank" rel="noopener noreferrer">打开 GitHub 开源项目</a>
-        <button class="installButton primary" type="button" id="firmwareInstallPrepare">开始拉取</button>
+        <a href="https://github.com/zhangjunhou/t2can-waveshare-s3-can-2ch" target="_blank" rel="noopener noreferrer">查看 GitHub 源码项目</a>
+        <button class="installButton primary" type="button" id="firmwareInstallPrepare">开始从 GitHub 拉取</button>
         <p class="installHelp" id="firmwareInstallError" role="status" hidden></p>
         <div class="installActionProgress" id="firmwareInstallPullProgress" hidden>
-          <div class="installProgressLine"><span>正在拉取板载固件状态</span><output aria-live="off">0%</output></div>
-          <progress max="100" value="0" aria-label="板载固件状态读取进度"></progress>
+          <div class="installProgressLine"><span>正在从 GitHub 拉取源码</span><output aria-live="off">0%</output></div>
+          <progress max="100" value="0" aria-label="GitHub 源码拉取进度"></progress>
         </div>
       </div>
     </div>
     <div id="firmwareInstallWaiting" hidden>
       <div class="installCard">
-        <p class="installWaitLine" id="firmwareInstallStatus" role="status" aria-live="polite">固件已准备</p>
+        <p class="installWaitLine" id="firmwareInstallStatus" role="status" aria-live="polite">GitHub 源码已拉取</p>
         <div id="firmwareInstallLocalSteps">
-          <p class="installHelp">请自行核对已刷写的固件。点击「开始安装」确认并检查板卡配置。</p>
+          <p class="installHelp">请由用户本人核对项目版本、开源许可证、板型和安装内容。确认后由用户自行完成编译、刷写与安装。</p>
           <label class="installConsent" id="firmwareInstallConsent" hidden><input type="checkbox" id="firmwareInstallAgreed">我已阅读并同意本页的使用范围与风险说明。</label>
-          <button class="installButton primary" type="button" id="firmwareInstallInstall">开始安装</button>
+          <button class="installButton primary" type="button" id="firmwareInstallInstall">确认并自行安装</button>
           <div class="installActionProgress" id="firmwareInstallWriteProgress" hidden>
-            <div class="installProgressLine"><span>安装确认进度</span><output aria-live="off">0%</output></div>
-            <progress max="100" value="0" aria-label="固件安装确认进度"></progress>
+            <div class="installProgressLine"><span>用户自行安装进度</span><output aria-live="off">0%</output></div>
+            <progress max="100" value="0" aria-label="用户自行安装进度"></progress>
           </div>
         </div>
         <div id="firmwareInstallUsbSteps" hidden>
@@ -895,9 +895,9 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 </div></section>
 <h2 class="guideHeading" id="guideSetup">固件安装与首次使用</h2>
 <section class="card">
-<div class="listrow"><div><div class="listkey">1. 获取并安装固件</div><div class="listdesc">从 GitHub 项目页自行获取与板型和闪存容量匹配的固件。空白板在电脑端使用 USB 刷写全量固件。设备已有固件时，可从设置进入固件更新。</div></div></div>
+<div class="listrow"><div><div class="listkey">1. 从 GitHub 拉取源码</div><div class="listdesc">首次安装流程会从 GitHub 开源项目拉取源码与安装信息。用户本人须核对版本、板型、闪存容量和开源许可证，并自行完成编译、刷写与安装。</div></div></div>
 <div class="listrow"><div><div class="listkey">2. 连接设备</div><div class="listdesc">手机 WiFi 连「T2CAN-XXXX」（默认密码 12345678），浏览器打开 http://192.168.4.1</div></div></div>
-<div class="listrow"><div><div class="listkey">3. 阅读提示并确认安装</div><div class="listdesc">阅读法律法规和使用范围。在「固件安装」中读取板载固件并完成安装检查，再确认进入车型选择。</div></div></div>
+<div class="listrow"><div><div class="listkey">3. 确认自行安装</div><div class="listdesc">阅读法律法规和使用范围，完成 GitHub 源码拉取后，由用户本人确认自行安装；安装确认完成后才能进入车型选择。</div></div></div>
 <div class="listrow"><div><div class="listkey">4. 选择车型</div><div class="listdesc">先选车型，再按接线选择 CAN 拓扑。Model 3 焕新款使用车身 + 底盘时还需选择有无拨杆。</div></div></div>
 <div class="listrow"><div><div class="listkey">5. 保存并重启</div><div class="listdesc">点「保存配置并重启」。设备重启后重新连接热点，在设置页核对车型和连接方式</div></div></div>
 </section>
@@ -943,7 +943,7 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <section class="card">
 <div class="listrow"><div><div class="listkey">关闭车内摄像头监控</div><div class="listdesc">AP 时车内摄像头会监控驾驶员注意力。开启后请求关闭此监控，减少分心提示。</div></div></div>
 <div class="listrow"><div><div class="listkey">关闭摄像头限速识别</div><div class="listdesc">车辆用摄像头识别路边限速牌。开启后关闭此功能，减少限速提示。</div></div></div>
-<div class="listrow"><div><div class="listkey">召唤距离解锁（±85 米）</div><div class="listdesc">切换到美国等地区模式，解除智能召唤的距离限制（±85 米）。需要行驶/AP 状态才生效。</div></div></div>
+<div class="listrow"><div><div class="listkey">召唤地区模式（+85 米）</div><div class="listdesc">切换到美国、韩国或新西兰后启用 +85 米召唤距离。地图区域需在设置页单独调整，实际效果以车辆为准。</div></div></div>
 <div class="listrow"><div><div class="listkey">封禁车解锁</div><div class="listdesc">为被封禁车辆恢复注入。</div></div></div>
 </section>
 
@@ -1121,13 +1121,13 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 </div>
 </section>
 </div></section>
-<section class="panel settingsDetail" id="panelCountry"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">国家 / 地图</div><div class="panelSub">适用于 CAN 拓扑有效的所有车型配置。R79 处于 ACTIVE 时，覆盖值会跟随同一总线上时效有效的原厂报文。车辆实际行为尚未验证。</div>
+<section class="panel settingsDetail" id="panelCountry"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">国家 / 地图</div><div class="panelSub">选择其他国家可启用 +85 米召唤距离。地图区域可单独设置，车辆实际行为尚未验证。</div>
 <section class="card">
-<div class="labControlRow"><div><div class="labControlTitle">国家预设</div><div class="labControlSub">R79 启用时生效</div></div><select aria-label="国家预设" class="selectArrow labSelect" id="countryOverrideMode" disabled><option value="0">原厂值</option><option value="1">美国</option><option value="2">韩国</option><option value="3">新西兰</option></select></div>
+<div class="labControlRow"><div><div class="labControlTitle">国家预设</div><div class="labControlSub">选择其他国家时启用 +85 米</div></div><select aria-label="国家预设" class="selectArrow labSelect" id="countryOverrideMode" disabled><option value="0">原厂值</option><option value="1">美国 · +85 米</option><option value="2">韩国 · +85 米</option><option value="3">新西兰 · +85 米</option></select></div>
 <div class="labControlRow"><div><div class="labControlTitle">地图区域</div><div class="labControlSub">地图区域可独立于国家选择</div></div><select aria-label="地图区域" class="selectArrow labSelect" id="countryMapMode" disabled><option value="0">原厂值</option><option value="1">美国 · 0</option><option value="2">韩国 · 7</option></select></div><div class="softNote" id="countryOverrideSaveState" role="status">正在载入已保存设置…</div>
 <div class="labValueGrid"><div class="labValue"><div class="labValueK">R79 门控</div><div class="labValueV" id="countryOverrideGate">—</div></div><div class="labValue"><div class="labValueK">TX 成功 / 失败</div><div class="labValueV" id="countryOverrideTx">—</div></div></div>
 <div class="body"><div class="r"><span class="rk2">RX 0x238 / 0x7FF A / B</span><span id="countryOverrideRx">—</span></div><div class="r"><span class="rk2">因门控阻止的目标报文</span><span id="countryOverrideBlocked">—</span></div><div class="r"><span class="rk2">上次 TX 尝试</span><span class="labRaw" id="countryOverrideLast">—</span></div></div>
-<div class="softNote">国家和地图区域可以分别选择。国家选择原厂值时会保留原始数值；美国对应 840 / US，韩国对应 410 / KR，新西兰对应 554 / NZ。地图区域选择原厂值时会保留原区域；美国对应 0，韩国对应 7。国家设置会影响 0x238 和 0x7FF 第 1 页；地图区域只影响 0x7FF 第 3 页。左舵 / 右舵车辆以及无效或未知的原厂值都会保留。</div>
+<div class="softNote">国家和地图区域可以分别选择。选择美国、韩国或新西兰后启用 +85 米召唤距离；选择原厂值时保留车辆原始设置。美国对应 840 / US，韩国对应 410 / KR，新西兰对应 554 / NZ。地图区域选择原厂值时会保留原区域；美国对应 0，韩国对应 7。国家设置会影响 0x238 和 0x7FF 第 1 页；地图区域只影响 0x7FF 第 3 页。左舵 / 右舵车辆以及无效或未知的原厂值都会保留。</div>
 <div class="softNote">0x238 路由：Model YL · CAN B VH；标准车身 + 底盘 · CAN A 车身、CAN B 底盘；标准 PARTY + 底盘 · CAN B 底盘。0x7FF 跟随 CAN A 或 CAN B 上实际收到的 RX。缺少原厂来源时不会创建报文。</div>
 </section>
 <section class="card"><div class="monitorHeader"><div class="labControlTitle">R79 原厂值监控</div><div class="labControlSub" style="margin-top:4px">只读显示 CAN B 最近一次实际收到的 0x3FD MUX1 报文中的数值。</div></div>
@@ -1333,9 +1333,6 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <section class="panel settingsDetail" id="panelOta"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">安装固件</div><div class="panelSub">请选择自行获取且与板型匹配的 .bin 固件。安装完成后设备会重启。</div>
 <section class="card"><div class="ota"><div class="otaFileRow"><input accept=".bin,application/octet-stream" aria-label="固件 .bin 文件" class="otaFileInput" id="otaFile" tabindex="-1" type="file"/><button aria-controls="otaFile" class="otaFileButton" id="otaChooseFile" type="button">选择 .bin 文件</button><span aria-live="polite" class="otaFileName" id="otaFileName">未选择文件</span></div><button class="btn primary full" id="otaUpload">安装固件</button><div class="progress" id="otaProgress"><i id="otaBar"></i></div><div class="otaMsg" id="otaMsg">请选择要上传的固件文件。</div></div></section>
 </div></section>
-<div aria-modal="true" class="warningModal fullDanger" id="restoreWarningModal" role="dialog">
-<div class="warningCard"><div class="warningIcon">!</div><div class="warningTitle">开启EAP前请确认</div><div class="warningLead">禁止在公共道路使用</div><div class="warningText">请先阅读教程中的法律法规提示，仅在获准的封闭场地测试。</div><label class="warningConfirm"><input id="restoreConfirmCheck" type="checkbox"/><span>我已了解上述警告。</span></label><div class="warningBtns"><button class="warningBtn" id="cancelRestoreEnable">取消</button><button class="warningBtn danger" disabled="" id="confirmRestoreEnable">已了解，继续开启EAP</button></div></div>
-</div>
 <div aria-modal="true" class="warningModal" id="resetSettingsWarningModal" role="dialog">
 <div class="warningCard"><div class="warningIcon">!</div><div class="warningTitle">重置固件设置</div><div class="warningLead">将固件设置恢复为默认值？</div><div class="warningText">所选车辆配置、Wi-Fi 接入点设置和已保存的 BUS OFF 记录会保留。 <strong>S3XY 设备、BLE 配对信息和按键映射会保留，不会清除。</strong><br/><br/>功能设置将被重置，LAB 菜单和 TLSSC 恢复将关闭。总线关闭记录仅可通过重置统计删除。此操作无法撤销。</div><div class="warningBtns"><button class="warningBtn" id="cancelResetSettings">取消</button><button class="warningBtn danger" id="confirmResetSettings">重置设置</button></div></div>
 </div>
@@ -2453,7 +2450,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   }
   function updateRouteHelp(){
     q('firmwareInstallRouteHelp').hidden=!usbRoute.checked;
-    prepare.textContent=usbRoute.checked?'查看电脑端刷写指引':'开始拉取';
+    prepare.textContent=usbRoute.checked?'查看电脑端刷写指引':'开始从 GitHub 拉取';
     updateProgress(1);
   }
   function showStep(step){
@@ -2473,8 +2470,8 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
       q('firmwareInstallTitle').textContent='电脑端 USB 刷写';
       q('firmwareInstallSub').textContent='请在电脑端打开刷写工具，使用 USB 数据线为板子安装全量固件。';
     }else{
-      q('firmwareInstallTitle').textContent='固件安装';
-      q('firmwareInstallSub').textContent='板载固件状态已读取，点击「开始安装」继续。';
+      q('firmwareInstallTitle').textContent='开源程序安装';
+      q('firmwareInstallSub').textContent='GitHub 项目源码已拉取。请由用户本人核对后自行安装。';
     }
     q('firmwareInstall').scrollTop=0;
     q('firmwareInstallTitle').focus({preventScroll:true});
@@ -2569,9 +2566,9 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   function openInstallStep(){
     q('firmwareInstallLocalSteps').hidden=usbRoute.checked;
     q('firmwareInstallUsbSteps').hidden=!usbRoute.checked;
-    status.textContent=usbRoute.checked?'请到电脑端完成刷写':'板载固件状态已读取';
+    status.textContent=usbRoute.checked?'请到电脑端完成刷写':'GitHub 源码已拉取';
     status.classList.remove('installSuccess');
-    install.textContent='开始安装';
+    install.textContent='确认并自行安装';
     install.hidden=false;
     installConsent.checked=false;
     installConsent.disabled=false;
@@ -2614,7 +2611,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     }catch(e){
       error.textContent=e.message;
       error.hidden=false;
-      prepare.textContent='开始拉取';
+      prepare.textContent='开始从 GitHub 拉取';
     }finally{
       prepare.disabled=false;
       routes.forEach(route=>route.disabled=false);
@@ -2628,8 +2625,8 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   installConsent.addEventListener('change',updateInstallConsent);
   install.addEventListener('click',async()=>{
     if(wizard.hidden||install.disabled||usbRoute.checked||!q('firmwareInstallMethod').hidden)return;
-    status.textContent='正在检查固件安装';
-    intro.textContent='确认完成后将进入车型选择。';
+    status.textContent='正在确认用户自行安装';
+    intro.textContent='用户完成安装并确认后将进入车型选择。';
     install.textContent='正在确认…';
     install.disabled=true;
     installConsent.disabled=true;
@@ -2637,14 +2634,14 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     try{
       await runInstallProgress(writeProgress,checkInstallState);
       install.hidden=true;
-      status.textContent='安装确认完成';
+      status.textContent='用户自行安装已确认';
       status.classList.add('installSuccess');
       intro.textContent='即将进入车型选择。';
       window.setTimeout(openVehicleSelection,1600);
     }catch(e){
       status.textContent=e.message;
       intro.textContent='检查板卡和使用范围确认状态后，可以重新开始。';
-      install.textContent='开始安装';
+      install.textContent='确认并自行安装';
       installConsent.disabled=false;
       updateInstallConsent();
       back.disabled=false;
@@ -2769,9 +2766,8 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   q('doorCancelToggle').onchange=async e=>{const v=e.target.checked;try{const r=await post('/api/features/door-cancel?enabled='+(v?1:0));applyFeatures(await r.json());}catch(x){e.target.checked=!v;}};
   q('s3xyFeatureToggle').onchange=async e=>{const v=e.target.checked;await applyS3xyMaster(v)};
 
-  q('tlsscRestoreToggle').onchange=e=>{if(e.target.checked){e.target.checked=false;q('restoreConfirmCheck').checked=false;q('confirmRestoreEnable').disabled=true;openModal('restoreWarningModal')}else{post('/api/features/tlssc-restore?enabled=0').then(r=>r.json()).then(applyFeatures).catch(()=>refreshFeatures())}};
+  q('tlsscRestoreToggle').onchange=async e=>{const input=e.target,want=input.checked;input.disabled=true;try{const r=await post('/api/features/tlssc-restore?enabled='+(want?1:0));applyFeatures(await r.json())}catch(x){;await refreshFeatures()}};
   q('tlsscNoRebootToggle').onchange=async e=>{const v=e.target.checked;try{const r=await post('/api/features/tlssc-no-reboot?enabled='+(v?1:0));applyFeatures(await r.json())}catch(x){;await refreshFeatures()}};
-  q('restoreConfirmCheck').onchange=e=>q('confirmRestoreEnable').disabled=!e.target.checked;q('cancelRestoreEnable').onclick=()=>{closeModal('restoreWarningModal');refreshFeatures()};q('confirmRestoreEnable').onclick=async()=>{if(!q('restoreConfirmCheck').checked)return;try{const r=await post('/api/features/tlssc-restore?enabled=1');applyFeatures(await r.json());closeModal('restoreWarningModal')}catch(e){;refreshFeatures()}};
 
   q('resetSettingsBtn').onclick=()=>openModal('resetSettingsWarningModal');q('cancelResetSettings').onclick=()=>closeModal('resetSettingsWarningModal');q('confirmResetSettings').onclick=async()=>{showReconnectScreen("正在重置固件设置","保留车辆配置、Wi-Fi 设置和 S3XY 蓝牙数据。\n如果已禁用自动加入，请手动重新连接 T-2CAN Wi-Fi。");try{await post('/api/system/reset-settings');waitForT2CanReconnect({title:"正在重置固件设置"})}catch(e){q('profileRebootScreen').classList.remove('show');otaUiPhase='idle';}};
   q('resetNvsKeepBleBtn').onclick=()=>openModal('resetNvsKeepBleWarningModal');q('cancelResetNvsKeepBle').onclick=()=>closeModal('resetNvsKeepBleWarningModal');q('confirmResetNvsKeepBle').onclick=async()=>{showReconnectScreen("重置 NVS · 保留 S3XY 和 BLE","正在清除车辆配置、Wi-Fi、设置和诊断，同时保留 S3XY 注册信息、映射及 BLE 绑定。\n请重新连接默认 T2CAN Wi-Fi 并重新选择车辆配置。");try{await post('/api/system/reset-nvs-keep-ble');waitForT2CanReconnect({title:"重置 NVS · 保留 S3XY 和 BLE",minWaitMs:2600})}catch(e){q('profileRebootScreen').classList.remove('show');otaUiPhase='idle';}};
@@ -2982,10 +2978,10 @@ const TOOLS_FEATURES=[
   options:[['0','底盘 CAN B'],['1','车身 CAN A']],
   setUrl:(v,pv)=>'/api/vision-control/update?disabled='+(v?1:0)+'&bus='+(pv||'0'),
   detail:'选择总线以请求关闭视觉限速识别，选「关闭」恢复。'},
- {g:'扩展功能',id:'tcountry',name:'召唤地区模式',desc:'地区设置，地图模式在设置页单独调整',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
-  options:[['1','美国'],['2','韩国'],['3','新西兰']],offLabel:'原厂',
+ {g:'扩展功能',id:'tcountry',name:'召唤地区模式',desc:'切换其他国家可启用 +85 米召唤距离，地图模式在设置页单独调整',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
+  options:[['1','美国 · +85 米'],['2','韩国 · +85 米'],['3','新西兰 · +85 米']],offLabel:'原厂',
   setUrl:(v,pv)=>'/api/country/update?countryMode='+(v?pv:'0'),
-  detail:'仅调整地区模式。地图设置独立，实际召唤能力以车辆为准。'},
+  detail:'选择美国、韩国或新西兰后启用 +85 米召唤距离。地图区域需在设置页单独调整，实际召唤能力以车辆为准。'},
  {g:'启动类',id:'tnagm',name:'方向盘提醒辅助方式',desc:'按车型选择扭矩方式或滚轮方式',get:'/api/nag/stats',key:'method',valueKey:'method',
   options:[['0','扭矩（现有方式）'],['1','TSL9']],noOff:true,
   setUrl:(v,pv)=>'/api/nag/update?method='+(pv||'0'),
