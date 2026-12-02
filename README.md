@@ -1,0 +1,23 @@
+# T2CAN 微雪 CAN-2CH 中文抖音开源版 · 修复候选 r1
+
+基于小米 REDMI Book Pro 16 2025 上 2026-12-01 04:04 的 DeepSeek 候选源码。
+上游基准：zhangjunhou/t2can-waveshare-s3-can-2ch，提交 f8d00c23e30de7dea0c83d3447ce113ce53ca1b6。
+
+本修复已删除用户维修模式的页面、教程、接口、模块及加载代码。CAN 核心和既有 OTA 停发屏障保持取回时的版本。
+修复新增功能页的弹窗作用域、恢复出厂重复 ID、选择框车型门控、LAB 门控、保存失败回读和定时刷新。
+首页 EAP 恢复沿用原版确认弹窗，不跳过原来的警告。
+远光脉冲只报告源码实际实现的老款 Model 3/Y 拨杆分支；不声称支持无拨杆车型。
+动态刹车灯修正 DBC 制动枚举、请求帧滚动计数器与校验，以及共享状态读取；深踩信号尚未核实，模式 2 不允许启用。
+GPIO 保存失败不改变输出，并拒绝越界、取模后的引脚和非法布尔参数。GPIO 保留 API 入口，当前没有单独图形控制区。
+重置设置及保留 BLE 重置覆盖新增模块的 NVS 命名空间。
+
+## 网页构建
+
+正式输入为 dashboard_source.html、tools/features.js 与 tools/extension-controls.js。
+安装 tools/requirements-dashboard.txt，运行 python tools/build_dashboard.py，再用 Arduino CLI 编译。
+勿使用旧 tmp-build 的脚本覆盖正式输入。
+
+## 验证边界
+
+这是修复候选，不是实车全部功能验收结果。主机回归、手机网页预览、ESP32-S3 编译和实车功能分别记录。
+OTA 只能使用应用 .ino.bin；16MB merged.bin 是串口全量镜像，不能上传到网页 OTA。
