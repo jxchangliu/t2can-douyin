@@ -799,7 +799,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <main class="page active" data-page="home">
 <section class="hero"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">暂未读取到辅助驾驶状态</span></div><div class="mode" id="apMode">等待数据</div><div class="modeSub" id="apModeSub">请确认车辆已唤醒，CAN A 和 CAN B 已收到数据。</div><div class="metrics" id="homeMetrics">
 <div class="metric"><div class="v" id="torque">—</div><div class="k" id="homeNagSignalLabel">方向盘扭矩（Nm）</div></div>
-<div class="metric" id="homeBlinkMetric"><div class="v" id="blinkerState">—</div><div class="k">转向灯</div></div>
+<div class="metric" id="homeEapMetric"><div class="v" id="homeEapState">—</div><div class="k">EAP</div></div>
 <div class="metric visuallyHidden" id="homeNagMetric"><div class="v" id="nagState">—</div><div class="k">NAG</div></div>
 </div></section>
 <div class="sectionhead tight"><div class="sectiontitle">常用功能</div></div>
@@ -2695,7 +2695,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     const a=q('homeCanAName'),b=q('homeCanBName'),roleText={BODY:'车身',CHASSIS:'底盘',PARTY:'车身功能',VH:'车辆控制'},aRole=s.canA||t.canA.replace('CAN A · ',''),bRole=s.canB||t.canB.replace('CAN B · ','');if(a){a.textContent='CAN A · '+(roleText[aRole]||aRole||'—');a.dataset.role=aRole}if(b){b.textContent='CAN B · '+(roleText[bRole]||bRole||'—');b.dataset.role=bRole}
     const nagSupported=!!s.nagSupported,advSupported=!!s.advancedEapSupported;
     q('nagQuickTile')?.classList.toggle('hiddenByProfile',!nagSupported);q('homeNagMetric')?.classList.toggle('hiddenByProfile',!nagSupported);q('nagSettingsRow')?.classList.toggle('hiddenByProfile',!nagSupported);q('nagModeHSettingsRow')?.classList.toggle('hiddenByProfile',!nagSupported);
-    q('blinkQuickTile')?.classList.toggle('hiddenByProfile',!advSupported);q('homeBlinkMetric')?.classList.toggle('hiddenByProfile',!advSupported);q('blinkSettingsRow')?.classList.toggle('hiddenByProfile',!advSupported);
+    q('blinkQuickTile')?.classList.toggle('hiddenByProfile',!advSupported);q('homeEapMetric')?.classList.toggle('hiddenByProfile',!advSupported);q('blinkSettingsRow')?.classList.toggle('hiddenByProfile',!advSupported);
     const homeQuick=q('homeQuickStrip'),homeQuickCols=(nagSupported?1:0)+(advSupported?1:0)+1;if(homeQuick){homeQuick.classList.toggle('tuCols3',homeQuickCols===3);homeQuick.classList.toggle('tuCols2',homeQuickCols===2)}q('homeMetrics')?.classList.toggle('threeCols',!nagSupported||!advSupported);
     if(q('nagToggle'))q('nagToggle').disabled=!nagSupported;if(q('nagToggle2'))q('nagToggle2').disabled=!nagSupported;if(q('nagPauseZeroToggle'))q('nagPauseZeroToggle').disabled=!nagSupported;
     if(q('blinkToggle'))q('blinkToggle').disabled=!advSupported;if(q('blinkToggle2'))q('blinkToggle2').disabled=!advSupported;
@@ -3111,8 +3111,9 @@ async function saveFeature(f,el){
 }
 function applyHomeTlssc(s){
  if(!s||typeof s.tlsscRestoreSupported!=='boolean')return;
- const r=$id('homeTlsscRestore');
+ const r=$id('homeTlsscRestore'),e=$id('homeEapState');
  if(r){r.checked=!!s.tlsscRestore;r.disabled=s.tlsscRestoreSupported!==true;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启':'关闭',r.checked)}
+ if(e){const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;e.textContent=supported?(enabled?'开启':'关闭'):'不支持';e.className='v '+(enabled?'good':'')}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
 async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}

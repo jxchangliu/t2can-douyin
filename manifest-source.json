@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "f5bf1ca1fc560990d75b1d77e9d7b1d16ac2ab1e3c4d6913d1241c7d23fbfcce"
+    "sha256": "7a386f70f8caf8544fb434a5c93bcffdb09f104364dea55756cf7c525882c02f"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "9a86821ba9442761dda9efdba12994076145e1b830d14e913308cf6f20b3eb25"
+    "sha256": "da9cebdfe12f369934b9aea675a9d0ec2ee08d8fb4c1266d98408663749d41a8"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -305,7 +305,7 @@
   },
   {
     "path": "tools/extension-controls.js",
-    "sha256": "c4aa134a1feba2f5a9a3a9a1df56c49421880a0334c90c01a197ed90d78e15fe"
+    "sha256": "d070c5cf4850c142ee237f31c014ce9e47146a1d299df43a8e555da0c25fd778"
   },
   {
     "path": "tools/features.js",
