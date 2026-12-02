@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "17cb18d4eef46cf1f3476ea11a93c9a4d6ac2c08e9f635785fc3d9aed142d855"
+    "sha256": "060ee86a6c18f2472a18bfc186f341a451ed3906d5c56af9eb03d45dd9f6ac2e"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "05616d3b6f88a64e05c37f90cf445a262f7af458a1dc8ffd95cd6d80683e797b"
+    "sha256": "4600799802b2c6e50b9146d7e33da42aa351b242fd69f7fcfb3c8d0a59240d17"
   },
   {
     "path": "isa_suppression_pure.h",
