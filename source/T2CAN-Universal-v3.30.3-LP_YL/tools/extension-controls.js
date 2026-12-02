@@ -121,7 +121,7 @@ function applyHomeTlssc(s){
  if(!s||typeof s.tlsscRestoreSupported!=='boolean')return;
  const r=$id('homeTlsscRestore'),n=$id('homeTlsscNoreboot');
  if(r){r.checked=!!s.tlsscRestore;r.disabled=s.tlsscRestoreSupported!==true;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启':'关闭',r.checked)}
- if(n){const enabled=s.tlsscRestoreSupported===true&&!!s.tlsscRestore&&s.tlsscNoRebootSupported!==false;n.checked=enabled&&!!s.tlsscNoReboot;n.disabled=!enabled;setState('homeTlsscNoreboot',enabled?(n.checked?'已开启':'关闭'):'先开恢复',n.checked);$id('homeTlsscNorebootRow')?.classList.toggle('toolRowDim',!enabled)}
+ if(n){const enabled=s.tlsscRestoreSupported===true&&!!s.tlsscRestore&&s.tlsscNoRebootSupported!==false;n.checked=enabled&&!!s.tlsscNoReboot;n.disabled=!enabled;setState('homeTlsscNoreboot',enabled?(n.checked?'已开启':'关闭'):'请先开启EAP',n.checked);$id('homeTlsscNorebootRow')?.classList.toggle('toolRowDim',!enabled)}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
 async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}

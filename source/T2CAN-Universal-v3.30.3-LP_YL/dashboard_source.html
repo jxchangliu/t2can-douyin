@@ -204,7 +204,7 @@ body.t2-2027 .modeRow{display:flex;align-items:center;gap:9px;height:20px;font-s
 body.t2-2027 .apStateDot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:none;transition:background .6s}
 body.t2-2027 .mode,body.t2-2027 .page[data-page="home"] .mode{margin:13px 0 11px;font-size:clamp(54px,18vw,72px);line-height:.9;font-weight:300;letter-spacing:-.06em;white-space:nowrap;color:var(--accent)!important;transition:color .6s}
 body.t2-2027 .modeSub{overflow:hidden;color:var(--field-ink);font-size:15px;line-height:1.4;white-space:nowrap;text-overflow:ellipsis;opacity:.85}
-body.t2-2027 .metrics,body.t2-2027 #homeMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px;margin-top:29px;padding:0;background:transparent;border:0;border-radius:0;overflow:visible;box-shadow:none}
+body.t2-2027 .metrics,body.t2-2027 #homeMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px;margin-top:29px;padding:0;background:transparent;border:0;border-radius:0;overflow:visible;box-shadow:none}
 body.t2-2027 .metric,body.t2-2027 #homeMetrics .metric{min-width:0;padding:12px 2px 0;background:transparent;border-top:1px solid currentColor;text-align:center}
 body.t2-2027 .metric .k{margin-top:5px;font-size:11px;font-weight:400;line-height:1.2;color:var(--field-ink);opacity:.72;text-transform:none}
 body.t2-2027 .metric .v,body.t2-2027 #homeMetrics .metric .v{margin-top:0;font-size:24px;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--field-ink)!important}
@@ -785,31 +785,30 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 
 <header class="globaltop"><div class="logo">t2-can</div><div class="live" data-conn="">正在连接…</div></header>
 <main class="page active" data-page="home">
-<div class="sectionhead tight"><div class="sectiontitle">服务模式</div></div>
+<div class="sectionhead tight"><div class="sectiontitle">常用功能</div></div>
 <section class="card">
-<div class="listrow"><div><div class="listkey">开启EAP</div><div class="listdesc">恢复 EAP / ASS 菜单 · 仅限封闭场地测试</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscRestore">--</span><label class="toggle"><input id="homeTlsscRestore" type="checkbox" disabled/><span class="track"></span></label></div></div>
-<div class="listrow" id="homeTlsscNorebootRow"><div><div class="listkey">TLSSC 免重启</div><div class="listdesc" id="homeTlsscNorebootDesc">需先打开「开启EAP」</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscNoreboot">--</span><label class="toggle"><input id="homeTlsscNoreboot" type="checkbox" disabled/><span class="track"></span></label></div></div>
+<div class="listrow"><div><div class="listkey">开启EAP</div><div class="listdesc">恢复车机中的 EAP / ASS 功能菜单，仅限封闭场地测试</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscRestore">--</span><label class="toggle"><input id="homeTlsscRestore" type="checkbox" disabled/><span class="track"></span></label></div></div>
+<div class="listrow" id="homeTlsscNorebootRow"><div><div class="listkey">EAP 自动恢复</div><div class="listdesc" id="homeTlsscNorebootDesc">开启EAP后，设备重启时自动恢复，无需重启车机</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscNoreboot">--</span><label class="toggle"><input id="homeTlsscNoreboot" type="checkbox" disabled/><span class="track"></span></label></div></div>
 </section>
 <div id="homeTlsscStatus" role="status" class="listdesc"></div>
-<section class="hero"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">自动辅助驾驶未开启</span></div><div class="mode" id="apMode">待机</div><div class="modeSub" id="apModeSub">等待自动辅助驾驶启动。</div><div class="metrics" id="homeMetrics">
-<div class="metric"><div class="v" id="torque">—</div><div class="k" id="homeNagSignalLabel">原厂扭矩（Nm）</div></div>
-<div class="metric"><div class="v" id="homeS3xy">0 / 0</div><div class="k">S3XY</div></div>
+<section class="hero"><div class="modeRow"><span class="apStateDot"></span><span id="apModeLabel">辅助驾驶未开启</span></div><div class="mode" id="apMode">待机</div><div class="modeSub" id="apModeSub">开启辅助驾驶后，这里会显示运行状态。</div><div class="metrics" id="homeMetrics">
+<div class="metric"><div class="v" id="torque">—</div><div class="k" id="homeNagSignalLabel">方向盘扭矩（Nm）</div></div>
 <div class="metric" id="homeBlinkMetric"><div class="v" id="blinkerState">—</div><div class="k">转向灯</div></div>
 <div class="metric visuallyHidden" id="homeNagMetric"><div class="v" id="nagState">—</div><div class="k">NAG</div></div>
 </div></section>
 <section class="card quickStrip threeCols tuCols3" id="homeQuickStrip">
-<div class="quickMini" id="nagQuickTile"><div class="qt">AP 免打扰</div><div class="qs" id="nagModeSub">模式 —</div><label class="toggle"><input id="nagToggle" type="checkbox"/><span class="track"></span></label></div>
-<div class="quickMini" id="blinkQuickTile"><div class="qt">自动转向灯</div><div class="qs" id="blinkSub">仅 NOA 时</div><label class="toggle"><input id="blinkToggle" type="checkbox"/><span class="track"></span></label></div>
-<div class="quickMini"><div class="qt">TLSSC</div><div class="qs">仅 AP 期间</div><label class="toggle"><input id="tlsscToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="quickMini" id="nagQuickTile"><div class="qt">方向盘提醒辅助</div><div class="qs" id="nagModeSub">辅助方式</div><label class="toggle"><input id="nagToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="quickMini" id="blinkQuickTile"><div class="qt">变道自动打灯</div><div class="qs" id="blinkSub">仅导航辅助驾驶</div><label class="toggle"><input id="blinkToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="quickMini"><div class="qt">红绿灯启停</div><div class="qs">仅辅助驾驶时</div><label class="toggle"><input id="tlsscToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="quickMini tuUiHidden" id="alcQuickTile"><div class="qt">非高速 ALC</div><div class="qs" id="alcQuickSub">关闭 · 原厂</div><label class="toggle"><input id="alcQuickToggle" type="checkbox"/><span class="track"></span></label></div>
 </section>
 <div class="homeInjectionGrid">
 <section class="card homeFeatureCard homeR79Card">
-<div class="homeInjectionCopy"><div class="homeFeatureK">注入 · R79</div><div class="homeFeatureV warn" id="homeR79State">等待 CAN 数据</div><div class="homeFeatureReason" id="homeR79Reason">—</div><div class="homeFeatureLast">上次 TX <span id="homeR79Last">—</span> 前</div></div>
-<div class="homeInjectionStats"><div><div class="homeMetaK">TX 成功</div><div class="homeMetaV" id="homeR79TxOk">0</div></div><div><div class="homeMetaK">失败</div><div class="homeMetaV" id="homeR79TxFail">0</div></div></div>
+<div class="homeInjectionCopy"><div class="homeFeatureK">R79 功能状态</div><div class="homeFeatureV warn" id="homeR79State">等待车辆数据</div><div class="homeFeatureReason" id="homeR79Reason">—</div><div class="homeFeatureLast">上次发送 <span id="homeR79Last">—</span> 前</div></div>
+<div class="homeInjectionStats"><div><div class="homeMetaK">发送成功</div><div class="homeMetaV" id="homeR79TxOk">0</div></div><div><div class="homeMetaK">发送失败</div><div class="homeMetaV" id="homeR79TxFail">0</div></div></div>
 </section>
-<section class="card homeBus homeCanACard"><div class="homeBusTop"><div class="homeBusName" data-role="PARTY" id="homeCanAName">CAN A</div><div class="badge" id="canABadge">—</div></div><div class="homeBusVal" id="canATraffic">等待中</div><div class="homeBusMeta" id="canAAge">尚无报文</div></section>
-<section class="card homeBus homeCanBCard"><div class="homeBusTop"><div class="homeBusName" data-role="VH" id="homeCanBName">CAN B</div><div class="badge" id="canBBadge">—</div></div><div class="homeBusVal" id="canBTraffic">等待中</div><div class="homeBusMeta" id="canBAge">尚无报文</div></section>
+<section class="card homeBus homeCanACard"><div class="homeBusTop"><div class="homeBusName" data-role="PARTY" id="homeCanAName">CAN A</div><div class="badge" id="canABadge">—</div></div><div class="homeBusVal" id="canATraffic">等待数据</div><div class="homeBusMeta" id="canAAge">暂未收到车辆数据</div></section>
+<section class="card homeBus homeCanBCard"><div class="homeBusTop"><div class="homeBusName" data-role="VH" id="homeCanBName">CAN B</div><div class="badge" id="canBBadge">—</div></div><div class="homeBusVal" id="canBTraffic">等待数据</div><div class="homeBusMeta" id="canBAge">暂未收到车辆数据</div></section>
 </div>
 </main>
 <main class="page" data-page="devices">
@@ -837,7 +836,7 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 </section>
 <div class="sectionhead"><h2 class="sectiontitle">车辆功能</h2></div>
 <section class="card">
-<button type="button" class="listrow clickable" data-panel="panelNag" id="nagSettingsRow"><span><span class="listkey">AP 免打扰（NAG）</span><span class="listdesc" id="setNagDesc">减少自动辅助驾驶期间方向盘上的接管提醒。</span></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="listrow clickable" data-panel="panelNag" id="nagSettingsRow"><span><span class="listkey">方向盘提醒辅助</span><span class="listdesc" id="setNagDesc">减少辅助驾驶期间的方向盘接管提醒。</span></span><span class="chev" aria-hidden="true">›</span></button>
 <div class="listrow modelSMenuHidden" id="isaSuppressionRow"><div><div class="listkey">ISA 提醒抑制</div><div class="listdesc" id="isaSuppressionDesc">减少自动辅助驾驶期间的 ISA 警告音。</div><div class="listdesc" id="isaSuppressionSaveState" aria-live="polite"></div></div><label class="toggle"><input id="isaSuppressionToggle" type="checkbox" disabled/><span class="track"></span></label></div>
 <div class="listrow modelSMenuHidden" id="driverMonitoringRow"><div><div class="listkey">关闭驾驶员监控</div><div class="listdesc" id="driverMonitoringDesc">请求在自动辅助驾驶期间关闭车内摄像头监控。</div><div class="listdesc" id="driverMonitoringSaveState" aria-live="polite"></div></div><label class="toggle"><input id="driverMonitoringToggle" type="checkbox" disabled/><span class="track"></span></label></div>
 <button type="button" class="listrow clickable modelSMenuHidden" data-panel="panelVisionControl"><span><span class="listkey">视觉限速控制</span><span class="listdesc">请求关闭视觉限速控制。</span></span><span class="rowRight"><span class="value" id="visionControlRowState">关闭</span><span class="chev" aria-hidden="true">›</span></span></button>
@@ -864,7 +863,7 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <button type="button" class="listrow clickable" data-panel="panelDiag"><span><span class="listkey">诊断 / 恢复</span><span class="listdesc">计数器、启动记录和系统日志</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable" data-panel="panelLabCapture"><span><span class="listkey">CAN 研究记录</span><span class="listdesc">记录并下载 CAN 信号。</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable" data-panel="panelOta"><span><span class="listkey">固件更新</span><span class="listdesc">安装应用程序 .bin 文件</span></span><span class="chev" aria-hidden="true">›</span></button>
-<button type="button" class="listrow clickable" data-panel="panelServiceModeSettings" id="serviceModeSettingsRow"><span><span class="listkey">服务模式</span><span class="listdesc">进入服务模式并恢复 TLSSC。</span></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="listrow clickable" data-panel="panelServiceModeSettings" id="serviceModeSettingsRow"><span><span class="listkey">EAP 恢复设置</span><span class="listdesc">管理EAP菜单恢复和自动恢复设置。</span></span><span class="chev" aria-hidden="true">›</span></button>
 </section>
 <div class="sectionhead"><h2 class="sectiontitle">重启与重置</h2></div>
 <section class="card">
@@ -916,14 +915,14 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 
 <div class="sectionhead tight"><div class="sectiontitle">功能详解 · 启动类</div></div>
 <section class="card">
-<div class="listrow"><div><div class="listkey">AP 免打扰（NAG）</div><div class="listdesc">AP 时车会提醒「请握方向盘」，不理会会退出 AP。此功能请求抑制提醒。测试时驾驶员应随时准备接管。</div></div></div>
+<div class="listrow"><div><div class="listkey">方向盘提醒辅助</div><div class="listdesc">辅助驾驶时车辆会提示驾驶员握住方向盘。本功能用于减少提示频率，测试时仍须随时准备接管。</div></div></div>
 <div class="listrow"><div><div class="listkey">超速提示抑制（ISA）</div><div class="listdesc">车会因超速发出警告音。开启后 AP 期间减少这些提示音。</div></div></div>
 <div class="listrow"><div><div class="listkey">电池预热</div><div class="listdesc">当前电池温度来自车辆 BMS。预热目标可选 20–50 °C，达到所设平均温度后自动停止。</div></div></div>
 <div class="listrow"><div><div class="listkey">刹车灯动态闪烁</div><div class="listdesc">刹车时让刹车灯更醒目地闪动提醒后车。踩下时请求；深踩模式尚未验证，不可选。</div></div></div>
 <div class="listrow"><div><div class="listkey">远光脉冲</div><div class="listdesc">仅老款 Model 3/Y 拨杆车型实现 0x249 远光脉冲，无拨杆车型不可用。</div></div></div>
 <div class="listrow"><div><div class="listkey">红绿灯启停（TLSSC）</div><div class="listdesc">AP 下自动识别红绿灯/停止标志，请求交通信号灯与停止标志控制。需要车辆支持。</div></div></div>
-<div class="listrow"><div><div class="listkey">NAG 方式</div><div class="listdesc">扭矩 / TSL9 两种抑制方式。</div></div></div>
-<div class="listrow"><div><div class="listkey">TLSSC 高速闸门</div><div class="listdesc">高速时阻止自动启停。</div></div></div>
+<div class="listrow"><div><div class="listkey">方向盘提醒辅助方式</div><div class="listdesc">可按车型选择扭矩方式或滚轮方式。</div></div></div>
+<div class="listrow"><div><div class="listkey">高速道路保护</div><div class="listdesc">在高速或快速路上阻止红绿灯启停功能触发。</div></div></div>
 </section>
 
 <div class="sectionhead tight"><div class="sectiontitle">功能详解 · 联动类</div></div>
@@ -952,7 +951,7 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 
 <div class="sectionhead tight"><div class="sectiontitle">联动关系</div><div class="sectionnote">哪些开关互相影响</div></div>
 <section class="card">
-<div class="listrow"><div><div class="listkey">开启EAP ↔ TLSSC 免重启</div><div class="listdesc">在首页打开「开启EAP」时自动打开免重启，关闭时自动关闭。</div></div></div>
+<div class="listrow"><div><div class="listkey">开启EAP ↔ EAP 自动恢复</div><div class="listdesc">首页开启EAP后会同时开启自动恢复，关闭EAP时也会一起关闭。</div></div></div>
 <div class="listrow"><div><div class="listkey">免确认变道 ↔ 自动打转向灯</div><div class="listdesc">两者冲突：开免确认后自动打转向灯暂停，关掉免确认后自动恢复</div></div></div>
 <div class="listrow"><div><div class="listkey">R79 信号控制 ↔ 处理方式</div><div class="listdesc">AP 期间阻止 / AP 结束后延迟，二选一</div></div></div>
 <div class="listrow"><div><div class="listkey">免确认变道 ↔ 确认时机</div><div class="listdesc">AP 启动前 / AP 运行中，两种生效时机</div></div></div>
@@ -1039,8 +1038,8 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 
 </div>
 <section class="panel settingsDetail" id="panelServiceModeSettings"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">服务模式</div><div class="panelSub" id="serviceModeBus">车身</div><section class="card" id="serviceModeSection"><div class="labControlRow"><div><div class="labControlTitle">开启服务模式</div><div class="labControlSub">0x339 · DLC 8</div></div><button type="button" class="btn" id="serviceModeEnter" disabled>开启</button></div><div class="softNote" id="serviceModeStatus" role="status" aria-live="polite">等待 BODY 总线可用。</div></section><div class="sectionhead dangerZoneHead" id="bannedDangerHead"><div class="sectiontitle"><span class="statusTag">危险</span></div><div class="sectionnote"></div></div><section class="card bannedDangerZone" id="bannedDangerZone">
-<div class="listrow vehicleStatusRestore" id="tlsscRestoreRow"><div><div class="listkey dangerKey">恢复 TLSSC</div><div class="listdesc dangerDesc" id="tlsscRestoreDesc">禁止在公共道路使用</div></div><label class="toggle"><input id="tlsscRestoreToggle" type="checkbox"/><span class="track"></span></label></div>
-<div class="listrow vehicleStatusRestore" id="tlsscNoRebootRow"><div><div class="listkey dangerKey">TLSSC 免重启</div><div class="listdesc dangerDesc" id="tlsscNoRebootDesc">开机后最多 60 秒补发缓存的 0x331。</div></div><label class="toggle"><input id="tlsscNoRebootToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="listrow vehicleStatusRestore" id="tlsscRestoreRow"><div><div class="listkey dangerKey">开启EAP</div><div class="listdesc dangerDesc" id="tlsscRestoreDesc">禁止在公共道路使用</div></div><label class="toggle"><input id="tlsscRestoreToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="listrow vehicleStatusRestore" id="tlsscNoRebootRow"><div><div class="listkey dangerKey">EAP 自动恢复</div><div class="listdesc dangerDesc" id="tlsscNoRebootDesc">设备重启后自动恢复EAP，无需重启车机。</div></div><label class="toggle"><input id="tlsscNoRebootToggle" type="checkbox"/><span class="track"></span></label></div>
 </section></div></section>
 <section class="panel settingsDetail" id="panelFsdVisualisation"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">FSD 可视化</div><div class="panelSub">实验功能</div><section class="card">
 <div class="settingToggleRow"><div><div class="listkey">UI_enableFullSelfDriving</div><div class="listdesc">0x3FD · MUX 0 · bit 46 → 1 · 回显</div></div><label class="toggle"><input id="fsdEnableEcho" type="checkbox" disabled/><span class="track"></span></label></div>
@@ -1337,7 +1336,7 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <section class="card"><div class="ota"><div class="otaFileRow"><input accept=".bin,application/octet-stream" aria-label="固件 .bin 文件" class="otaFileInput" id="otaFile" tabindex="-1" type="file"/><button aria-controls="otaFile" class="otaFileButton" id="otaChooseFile" type="button">选择 .bin 文件</button><span aria-live="polite" class="otaFileName" id="otaFileName">未选择文件</span></div><button class="btn primary full" id="otaUpload">安装固件</button><div class="progress" id="otaProgress"><i id="otaBar"></i></div><div class="otaMsg" id="otaMsg">请选择要上传的固件文件。</div></div></section>
 </div></section>
 <div aria-modal="true" class="warningModal fullDanger" id="restoreWarningModal" role="dialog">
-<div class="warningCard"><div class="warningIcon">!</div><div class="warningTitle">危险 — TLSSC 恢复</div><div class="warningLead">禁止在公共道路使用</div><div class="warningText">请先阅读教程中的法律法规提示，仅在获准的封闭场地测试。</div><label class="warningConfirm"><input id="restoreConfirmCheck" type="checkbox"/><span>我已了解上述警告。</span></label><div class="warningBtns"><button class="warningBtn" id="cancelRestoreEnable">取消</button><button class="warningBtn danger" disabled="" id="confirmRestoreEnable">我已了解 — 启用恢复</button></div></div>
+<div class="warningCard"><div class="warningIcon">!</div><div class="warningTitle">开启EAP前请确认</div><div class="warningLead">禁止在公共道路使用</div><div class="warningText">请先阅读教程中的法律法规提示，仅在获准的封闭场地测试。</div><label class="warningConfirm"><input id="restoreConfirmCheck" type="checkbox"/><span>我已了解上述警告。</span></label><div class="warningBtns"><button class="warningBtn" id="cancelRestoreEnable">取消</button><button class="warningBtn danger" disabled="" id="confirmRestoreEnable">已了解，继续开启EAP</button></div></div>
 </div>
 <div aria-modal="true" class="warningModal" id="resetSettingsWarningModal" role="dialog">
 <div class="warningCard"><div class="warningIcon">!</div><div class="warningTitle">重置固件设置</div><div class="warningLead">将固件设置恢复为默认值？</div><div class="warningText">所选车辆配置、Wi-Fi 接入点设置和已保存的 BUS OFF 记录会保留。 <strong>S3XY 设备、BLE 配对信息和按键映射会保留，不会清除。</strong><br/><br/>功能设置将被重置，LAB 菜单和 TLSSC 恢复将关闭。总线关闭记录仅可通过重置统计删除。此操作无法撤销。</div><div class="warningBtns"><button class="warningBtn" id="cancelResetSettings">取消</button><button class="warningBtn danger" id="confirmResetSettings">重置设置</button></div></div>
@@ -1360,7 +1359,6 @@ function tuHidePanel(p,dir){if(!p.classList.contains('show'))return;p.classList.
 function tuHideAllPanels(dir){document.querySelectorAll('.panel.show').forEach(p=>tuHidePanel(p,dir))}
 function showPage(name){if(name==='devices'&&!s3xyEnabled)name='settings';currentPage=name;if(name==='settings')settingsLiteValid=false;tuHideAllPanels('back');window.scrollTo({top:0,left:0,behavior:'auto'});document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.dataset.page===name));document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo(0,0);setTimeout(()=>{if(typeof forcePoll==='function')forcePoll()},0)}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-$('homeS3xy').closest('.metric').style.cursor='pointer';$('homeS3xy').closest('.metric').onclick=()=>showPage('devices');
 function tuPollAfterMotion(el){let done=false;const finish=()=>{if(done)return;done=true;if(typeof forcePoll==='function')forcePoll()};if(!el){setTimeout(finish,0);return}el.addEventListener('animationend',finish,{once:true});setTimeout(finish,340)}
 function openPanel(id,backTo='',dir='fwd'){if((id.startsWith('panelDevice')||id==='panelPair')&&!s3xyEnabled){showPage('settings');return;}tuHideAllPanels(dir);const p=$(id);if(!p)return;if(backTo)p.dataset.runtimeBack=backTo;else delete p.dataset.runtimeBack;p.classList.remove('closing');p.dataset.nav=dir;p.classList.add('show');p.scrollTop=0;if(id==='panelBatteryPreheat')$('thermalFold').open=true;if(id==='panelWireless'&&typeof fetchWifi==='function')fetchWifi(true);tuPollAfterMotion(p)}
 function closePanels(dir='back'){const shown=document.querySelector('.panel.show');tuHideAllPanels(dir);tuPollAfterMotion(shown)}
@@ -1376,7 +1374,7 @@ function saveDownloadedBlob(blob,name){const url=URL.createObjectURL(blob),a=doc
 async function downloadResearchCaptureCsv(){if(downloadManaged)return;downloadInProgress=true;downloadManaged=true;downloadStartedAt=Date.now();setDownloadProgress(0);try{const response=await fetch('/api/researchcapture/log.csv',{cache:'no-store'});if(!response.ok)throw Error(response.status);const totalRows=Math.max(0,Number(response.headers.get('X-T2CAN-CSV-Rows'))||0);if(!response.body){const blob=await response.blob();setDownloadProgress(100);saveDownloadedBlob(blob,'CAN_Research_Capture.csv');;return}const reader=response.body.getReader(),decoder=new TextDecoder(),parts=[];let carry='',doneRows=0,lastPct=-1;for(;;){const read=await reader.read();if(read.done)break;const value=read.value;if(!value)continue;parts.push(value);const text=carry+decoder.decode(value,{stream:true}),lines=text.split('\n');carry=lines.pop()||'';for(const line of lines)if(researchCsvIsDataRow(line.replace(/\r$/,'')))doneRows++;if(totalRows>0){const pct=Math.min(99,Math.floor(doneRows*100/totalRows));if(pct!==lastPct){lastPct=pct;setDownloadProgress(pct)}}}const tail=carry+decoder.decode();if(researchCsvIsDataRow(tail.replace(/\r$/,'')))doneRows++;setDownloadProgress(100);const blob=new Blob(parts,{type:'text/csv'});parts.length=0;saveDownloadedBlob(blob,'CAN_Research_Capture.csv');;await new Promise(r=>setTimeout(r,350))}catch(e){}finally{downloadInProgress=false;downloadManaged=false;downloadProgress=null;setConn(Date.now()-lastOk<=4200)}}
 function fmtUptime(s){s=Number(s)||0;const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return h?`${h}h ${m}m ${ss}s`:m?`${m}m ${ss}s`:`${ss}s`}
 function modeInfo(ds,valid){if(!valid&&Number(ds)!==255)return['AP UNKNOWN','warn compact'];switch(Number(ds)){case 0:case 1:case 2:return['OFF',''];case 3:return['AUTOSTEER','good apEngaged'];case 4:return['AUTOSTEER · RESTRICTED','warn compact'];case 5:return['NOA','good apEngaged'];case 6:return['FSD','good'];case 8:return['ABORTING','warn'];case 9:return['ABORTED','warn'];case 14:return['FAULT','bad'];case 15:return['SNA','warn'];case 255:return['AP UNKNOWN','warn compact'];default:return['STATE '+ds,'warn']}}
-function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{state:'AUTOSTEER',title:"转向",label:"自动辅助驾驶 · Autosteer",sub:"自动转向灯会等待 NOA。"};if(valid&&n===4)return{state:'AUTOSTEER',title:"转向",label:"自动辅助驾驶 · Autosteer（受限）",sub:"自动转向灯会等待 NOA。"};if(valid&&n===5)return{state:'NOA',title:"导航",label:"自动辅助驾驶 · NOA 导航",sub:"NOA 导航已启用。"};if(valid&&n===6)return{state:'NOA',title:"导航",label:"自动辅助驾驶 · FSD",sub:"NOA 导航已启用。"};if(valid&&[0,1,2].includes(n))return{state:'STANDBY',title:"待机",label:"自动辅助驾驶未开启",sub:"等待自动辅助驾驶启动。"};return{state:'STANDBY',title:"AP 状态未知",label:"自动辅助驾驶 · 状态未知",sub:"等待自动辅助驾驶启动。"}}
+function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{state:'AUTOSTEER',title:"自动转向",label:"辅助驾驶已开启 · 自动转向",sub:"进入导航辅助驾驶后，可使用变道自动打灯。"};if(valid&&n===4)return{state:'AUTOSTEER',title:"转向受限",label:"辅助驾驶已开启 · 自动转向受限",sub:"请留意车辆提示，进入导航辅助驾驶后才能自动打灯。"};if(valid&&n===5)return{state:'NOA',title:"导航辅助",label:"导航辅助驾驶已开启",sub:"导航辅助驾驶正在运行。"};if(valid&&n===6)return{state:'NOA',title:"FSD 辅助",label:"FSD 辅助驾驶已开启",sub:"FSD 辅助驾驶正在运行。"};if(valid&&[0,1,2].includes(n))return{state:'STANDBY',title:"待机",label:"辅助驾驶未开启",sub:"开启辅助驾驶后，这里会显示运行状态。"};return{state:'STANDBY',title:"等待数据",label:"暂未读取到辅助驾驶状态",sub:"请确认车辆已唤醒，CAN A 和 CAN B 已收到数据。"}}
 function renderApPresentation(ds,valid){const p=apPresentation(ds,valid);document.body.dataset.ap=p.state;$('apMode').textContent=p.title;$('apMode').className='mode';$('apModeLabel').textContent=p.label;$('apModeSub').textContent=p.sub;return p}
 const TURN={0:'IDLE',2:'RIGHT',4:'UP_2',6:'LEFT',7:'LEFT legacy',8:'DOWN_2'};const ALC={0:'DISABLED',1:'NO LANES',2:'SONICS INVALID',3:'TP FOLLOW',4:'EXITING HIGHWAY',5:'VEHICLE SPEED',6:'AVAILABLE LEFT',7:'AVAILABLE RIGHT',8:'AVAILABLE BOTH',9:'IN PROGRESS LEFT',10:'IN PROGRESS RIGHT',11:'WAIT SIDE LEFT',12:'WAIT SIDE RIGHT',13:'WAIT FWD LEFT',14:'WAIT FWD RIGHT',15:'ABORT OBST LEFT',16:'ABORT OBST RIGHT',17:'POOR VIEW',18:'LC HEALTH BAD',19:'BLINKER OFF',20:'ABORT OTHER',21:'SOLID LANE',22:'TTC LEFT',23:'TTC+USS LEFT',24:'TTC RIGHT',25:'TTC+USS RIGHT',26:'LANE TYPE LEFT',27:'LANE TYPE RIGHT',28:'WAIT HANDS ON',29:'TIMEOUT',30:'MISSION INVALID',31:'SNA'};
 async function jget(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(r.status);ok();return r.json()}async function post(url){const r=await fetch(url,{method:'POST'});if(!r.ok&&!([202].includes(r.status)))throw Error(r.status);ok();return r}async function featurePostJson(url){const r=await fetch(url,{method:'POST'});let body=null;try{body=await r.json()}catch(e){}if(!r.ok)throw new Error(body?.error||('HTTP '+r.status));ok();return body||{}}
@@ -1404,7 +1402,7 @@ const NAG_MODE_UI_COPY={
 3:{kicker:'RANDOM WALK',title:"模式 C",text:"AP 启用期间持续随机选择扭矩表。",tags:["连续","随机"]},
 7:{kicker:'HUMAN INTERACTION',title:"模式 H",text:"原厂反向载波和人机交互事件。",tags:["每条 RX 报文生成载波","严格车速门控"]}
 };
-function nagModeHInfo(){return{label:"模式 H",quick:"模式 H",title:"模式 H",name:"人机交互",kicker:'OPPOSITE CARRIER',text:"WAIT 和 REFRACTORY 期间，每条 RX 都生成原厂反向载波；人机交互主事件以 80% 负值、20% 正值为主。",tags:["峰值 1.80–2.60 Nm","载波 0.10–0.60 Nm",'TIERED HO=1 / 2',"每条 RX 随机生成"]};}
+function nagModeHInfo(){return{label:"模式 H",quick:"人机交互方式",title:"模式 H",name:"人机交互",kicker:'OPPOSITE CARRIER',text:"WAIT 和 REFRACTORY 期间，每条 RX 都生成原厂反向载波；人机交互主事件以 80% 负值、20% 正值为主。",tags:["峰值 1.80–2.60 Nm","载波 0.10–0.60 Nm",'TIERED HO=1 / 2',"每条 RX 随机生成"]};}
 function renderNagModeSummary(mode){
   const m=mode===2?0:mode;let c=NAG_MODE_UI_COPY[m]||NAG_MODE_UI_COPY[0];if(m===7&&nagCfg)c=nagModeHInfo();
   const kicker=$('nagModeSummaryKicker'),index=$('nagModeSummaryIndex'),title=$('nagModeSummaryTitle'),text=$('nagModeSummaryText'),tags=$('nagModeSummaryTags'),current=$('nagModeCurrent');
@@ -1437,9 +1435,9 @@ function renderNagCfg(){
   $('nagIgnoreApStateWrap').classList.toggle('tuUiHidden',tsl9||!ts);$('nagIgnoreApStateToggle').checked=!!nagCfg.ignoreApState;$('nagIgnoreApStateToggle').disabled=tsl9||!ts;
   $('nagPauseZeroToggle').checked=!!nagCfg.pauseAtZeroSpeed;$('nagPauseZeroToggle').disabled=tsl9||!ts;
   const rawMode=Number(nagCfg.mode),m=[0,1,3,7].includes(rawMode)?rawMode:7,isH=m===7,hi=nagModeHInfo(),ml=m===1?"模式 B · 突发 / 暂停":m===3?"模式 C · 随机游走":isH?hi.title:"模式 A";
-  const quickModeLabel=tsl9?(sq?"TSL9 · 扩展":'TSL9 · V8.2'):m===0?"模式 A":m===1?"模式 B":m===3?"模式 C":isH?hi.quick:"模式 A";
+  const quickModeLabel=tsl9?"滚轮提醒方式":m===0?"经典方式":m===1?"间歇方式":m===3?"随机方式":isH?hi.quick:"经典方式";
   $('nagModeSub').textContent=quickModeLabel;
-  $('setNagDesc').textContent="减少自动辅助驾驶期间方向盘上的接管提醒。";
+  $('setNagDesc').textContent="减少辅助驾驶期间的方向盘接管提醒。";
   $('modeA').classList.toggle('primary',!tsl9&&m===0);$('modeB').classList.toggle('primary',!tsl9&&m===1);$('modeC').classList.toggle('primary',!tsl9&&m===3);$('modeH').classList.toggle('primary',!tsl9&&isH);
   for(const id of ['modeA','modeB','modeC','modeH'])if($(id))$(id).disabled=tsl9||!ts;
   if($('modeHName'))$('modeHName').textContent="人机交互";
@@ -1638,9 +1636,9 @@ async function fetchPedalMap(prefetched=null){try{const s=prefetched||await jget
 async function setPedalMap(mode){try{const r=await post('/api/pedalmap/set?mode='+encodeURIComponent(mode));let s=null;try{s=await r.json()}catch(e){}if(!r.ok)throw new Error(s?.error||'blocked');if(s)await fetchPedalMap(s);else await fetchPedalMap();}catch(e){;fetchPedalMap()}}
 function r79UiClass(state){return state==='ACTIVE'?'good':state==='SUSPENDED'?'warn':state==='CAN OFFLINE'?'bad':'warn'}
 function renderR79Summary(r){
-  r=r||{};const state=r.txState||'WAIT TEMPLATE',reason=r.txReason||'DEFAULT',cls=r79UiClass(state),gearRaw=String(r.gearName||'').trim(),gear=(!gearRaw||gearRaw.toUpperCase()==='UNKNOWN')?'N/A':gearRaw,displayState=state==='ACTIVE'?"已启用 · "+({AUTOPILOT:"AP 已接入",SUMMON:"召唤"}[reason]||(gearRaw==='P'?"P 挡待机":'Ready')):state==='WAIT TEMPLATE'?"等待中":state==='AP WAIT'?"等待 AP · "+Math.ceil(Math.max(0,Number(r.apWaitRemainingMs)||0)/1000)+' s':state.startsWith('AP ')?state:String(state).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+  r=r||{};const state=r.txState||'WAIT TEMPLATE',reason=r.txReason||'DEFAULT',cls=r79UiClass(state),gearRaw=String(r.gearName||'').trim(),gear=(!gearRaw||gearRaw.toUpperCase()==='UNKNOWN')?'未知':gearRaw,stateNames={'WAIT TEMPLATE':'等待车辆数据','AP WAIT':'等待辅助驾驶','SUSPENDED':'已暂停','CAN OFFLINE':'CAN 未连接','BLOCKED':'暂不可用','DISABLED':'未开启'},reasonNames={DEFAULT:'等待触发',AUTOPILOT:'辅助驾驶',SUMMON:'召唤',PARK:'P 挡',MANUAL:'手动驾驶'},displayState=state==='ACTIVE'?"正在运行 · "+(reasonNames[reason]||(gearRaw==='P'?"P 挡待机":"准备就绪")):state==='AP WAIT'?"等待辅助驾驶 · "+Math.ceil(Math.max(0,Number(r.apWaitRemainingMs)||0)/1000)+' 秒':stateNames[state]||(state.startsWith('AP ')?"等待辅助驾驶":String(state).replaceAll('_',' '));
   $('homeR79State').textContent=displayState;$('homeR79State').className='homeFeatureV '+cls;
-  $('homeR79Reason').textContent=reason;if($('homeR79TxOk'))$('homeR79TxOk').textContent=r.txOk||0;if($('homeR79TxFail'))$('homeR79TxFail').textContent=r.txFail||0;$('homeR79Last').textContent=(r.lastTxValid||Number.isFinite(Number(r.lastTxAgeMs)))?fmtMs(r.lastTxAgeMs):'—';
+  $('homeR79Reason').textContent=reasonNames[reason]||String(reason).replaceAll('_',' ');if($('homeR79TxOk'))$('homeR79TxOk').textContent=r.txOk||0;if($('homeR79TxFail'))$('homeR79TxFail').textContent=r.txFail||0;$('homeR79Last').textContent=(r.lastTxValid||Number.isFinite(Number(r.lastTxAgeMs)))?fmtMs(r.lastTxAgeMs):'—';
 }
 let r79ApSaved=null,r79ApSaving=false,r79ApEpoch=0;
 function renderR79ApControl(s,force=false){
@@ -1874,27 +1872,26 @@ async function fetchPageSnapshot(group){if(pageSnapshotBusy)return null;pageSnap
 function renderHomeFast(s){
   const n=s?.nag||{},b=s?.blink||{},sum=s?.summon||{},t=s?.cantraffic||{},r=s?.r79||{};
   // HOME-only fast telemetry. Never mutates hidden Settings/LAB/feature-panel DOM.
-  const tsl9=Number(nagCfg?.method)===1,signal=$('torque'),signalLabel=$('homeNagSignalLabel');if(tsl9){signal.textContent=String(n.handsOnState??'—');signalLabel.textContent="方向盘接管状态"}else{signal.textContent=(Number(n.torque)>=0?'+':'−')+Math.abs(Number(n.torque||0)).toFixed(2);signalLabel.textContent="原厂扭矩（Nm）"}
+  const tsl9=Number(nagCfg?.method)===1,signal=$('torque'),signalLabel=$('homeNagSignalLabel');if(tsl9){signal.textContent=String(n.handsOnState??'—');signalLabel.textContent="方向盘提醒状态"}else{signal.textContent=(Number(n.torque)>=0?'+':'−')+Math.abs(Number(n.torque||0)).toFixed(2);signalLabel.textContent="方向盘扭矩（Nm）"}
   const nagEnabled=!!nagCfg?.enabled,stoppedPaused=nagEnabled&&!!n.stoppedGate,stopCarrier=stoppedPaused&&!!n.stopCarrierActive,nagActive=!!n.apActive,apBypass=nagEnabled&&!nagActive&&Number(nagCfg?.method)===0&&!!nagCfg?.ignoreApState;
   $('nagState').textContent=!nagEnabled?'OFF':stopCarrier?'CARRIER':stoppedPaused?'PAUSED':nagActive?'ACTIVE':apBypass?'BYPASS':'STANDBY';$('nagState').className='v '+(stoppedPaused||apBypass?'warn':nagActive?'good':'');
-  const aState=['READY','RUNNING','BUS OFF','ERROR'][n.canAState]||String(n.canAState??'—');$('canABadge').textContent=aState;$('canABadge').className='badge '+((n.canAState===0||n.canAState===1)?'good':'bad');
+  const aState=['就绪','运行中','总线故障','错误'][n.canAState]||String(n.canAState??'—');$('canABadge').textContent=aState;$('canABadge').className='badge '+((n.canAState===0||n.canAState===1)?'good':'bad');
 
   const ap=renderApPresentation(b.displayState??b.dasState,b.displayStateValid??b.dasStateValid);
   renderHomeBlinkerState(b);
 
-  const bState=sum.canStateName||['STOPPED','RUNNING','BUS OFF','RECOVERING'][sum.canState]||String(sum.canState??'—');$('canBBadge').textContent=bState;$('canBBadge').className='badge '+(sum.canState===1?'good':sum.canState===2?'bad':'warn');
+  const bState=['已停止','运行中','总线故障','正在恢复'][sum.canState]||String(sum.canState??'—');$('canBBadge').textContent=bState;$('canBBadge').className='badge '+(sum.canState===1?'good':sum.canState===2?'bad':'warn');
 
-  const renderTraffic=(valueId,ageId,nameId,badgeId,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',badge=$(badgeId)?.textContent||'—';seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?'LIVE':seen?'NO DATA':'WAITING';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"尚无报文":((role?role+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 自报文起":" 自上次报文起"))};
+  const renderTraffic=(valueId,ageId,nameId,badgeId,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',roleName={PARTY:'车身功能',BODY:'车身控制',VH:'车辆控制',CHASSIS:'底盘控制'}[String(role).toUpperCase()]||'',badge=$(badgeId)?.textContent||'—';seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?'通信正常':seen?'暂无数据':'等待数据';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"暂未收到车辆数据":((roleName?roleName+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 前收到数据":" 前收到最后一条数据"))};
   renderTraffic('canATraffic','canAAge','homeCanAName','canABadge',t.mcpTrafficSeen,t.mcpTrafficOnline,t.mcpTrafficAgeMs);renderTraffic('canBTraffic','canBAge','homeCanBName','canBBadge',t.twaiTrafficSeen,t.twaiTrafficOnline,t.twaiTrafficAgeMs);
 
   renderR79Summary(r);
 }
 function renderHomeSlow(s){
-  const b=s?.blink||{},sum=s?.summon||{},sx=s?.s3xy||{},r=s?.r79||{},lab=s?.lab3f8||{};
+  const b=s?.blink||{},sum=s?.summon||{},r=s?.r79||{},lab=s?.lab3f8||{};
   // HOME-only slow/config telemetry. Hidden Settings/panel controls are refreshed on entry.
-  syncChecks(['blinkToggle'],b.enabled);$('blinkSub').textContent=document.body.dataset.ap==='AUTOSTEER'?"等待 NOA":"仅 NOA 时";
+  syncChecks(['blinkToggle'],b.enabled);$('blinkSub').textContent=document.body.dataset.ap==='AUTOSTEER'?"等待进入导航辅助驾驶":"仅导航辅助驾驶";
   syncChecks(['tlsscToggle'],sum.tlssc);
-  const btOn=!!sx.bluetoothEnabled,paired=Number(sx.pairedCount)||0,connected=Number(sx.connectedCount)||0;$('homeS3xy').textContent=btOn?(connected+' / '+paired):'BT OFF';$('homeS3xy').className='v '+(btOn&&connected===paired&&paired?'good':(!btOn?'':'warn'));
   const alcOn=Number(lab.alcMode)===2;syncChecks(['alcQuickToggle'],alcOn);$('alcQuickSub').textContent=alcOn?'ON':'OFF · STOCK';
 }
 function renderSettingsLite(s){
@@ -2744,7 +2741,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     if(!s3xyEnabled&&currentPage==='devices')showPage('settings');
     q('doorCancelToggle').checked=!!f.doorCancel;q('doorCancelDesc').textContent="按下前车门开启按键可取消变道。";
     const restoreSupported=!!f.tlsscRestoreSupported,restoreVisible=restoreSupported||Number(window.__t2ProfileId)===6;q('bannedDangerHead')?.classList.toggle('hiddenByProfile',!restoreVisible);q('bannedDangerZone')?.classList.toggle('hiddenByProfile',!restoreVisible);q('tlsscRestoreRow').classList.toggle('show',restoreVisible);q('tlsscRestoreToggle').checked=restoreSupported&&!!f.tlsscRestore;q('tlsscRestoreToggle').disabled=!restoreSupported;q('tlsscRestoreDesc').textContent="禁止在公共道路使用";
-    const noRebootSupported=restoreSupported&&!!f.tlsscRestore;q('tlsscNoRebootRow').classList.toggle('show',restoreVisible);q('tlsscNoRebootToggle').checked=noRebootSupported&&!!f.tlsscNoReboot;q('tlsscNoRebootToggle').disabled=!noRebootSupported;q('tlsscNoRebootDesc').textContent=noRebootSupported?"开机后最多 60 秒补发缓存的 0x331。":"请先启用恢复 TLSSC。";
+    const noRebootSupported=restoreSupported&&!!f.tlsscRestore;q('tlsscNoRebootRow').classList.toggle('show',restoreVisible);q('tlsscNoRebootToggle').checked=noRebootSupported&&!!f.tlsscNoReboot;q('tlsscNoRebootToggle').disabled=!noRebootSupported;q('tlsscNoRebootDesc').textContent=noRebootSupported?"设备重启后自动恢复EAP，无需重启车机。":"请先开启EAP。";
     const pedalSupported=!!f.pedalMapSupported;q('pedalMapSettingsRow')?.classList.toggle('hiddenByProfile',!pedalSupported);if(q('pedalMapSelect'))q('pedalMapSelect').disabled=!pedalSupported;if(q('pedalMapPerformance'))q('pedalMapPerformance').disabled=!pedalSupported;const apDriveSupported=!!f.apDriveProfileSupported,apRegen=Number(f.apDriveProfileRegenRaw??10),apRegenLabel=apDriveRegenName(apRegen);const apDriveRow=q('apDriveProfileSettingsRow');if(apDriveRow)apDriveRow.classList.toggle('hiddenByProfile',!apDriveSupported);if(q('apDriveProfileToggle')){q('apDriveProfileToggle').checked=apDriveSupported&&!!f.apDriveProfile;q('apDriveProfileToggle').disabled=!apDriveSupported}if(q('apDriveRegenSelect')){q('apDriveRegenSelect').value=String(apRegen);q('apDriveRegenSelect').disabled=!apDriveSupported}if(q('apDriveProfileDesc'))q('apDriveProfileDesc').textContent="AP 期间使用 Chill 加速和所选能量回收设置。";if(q('apDriveProfileOwnership'))q('apDriveProfileOwnership').textContent=f.apDriveProfile?"开启 · 仅 AP 期间":'OFF';if(q('apDriveProfileRegenStatus'))q('apDriveProfileRegenStatus').textContent=apRegenLabel+' · raw '+apRegen;
     if(q('s3MasterToggle'))q('s3MasterToggle').checked=s3xyEnabled;
     window.__t2HomeTlssc?.(f);
@@ -2934,7 +2931,7 @@ async function checkDisclaimer(){
 }
 // TOOLS_FEATURES v7：纯开关用 toggle，选择型用选择框（无独立开关）
 const TOOLS_FEATURES=[
- {g:'启动类',id:'tnag',name:'AP 免打扰（NAG）',desc:'AP 期间不再频繁提示「请握方向盘」',get:'/api/nag/config',key:'enabled',
+ {g:'启动类',id:'tnag',name:'方向盘提醒辅助',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},
  {g:'启动类',id:'tisa',name:'超速提示抑制（ISA）',desc:'减少 AP 期间的超速警告音',get:'/api/isa-suppression/config',key:'enabled',
@@ -2951,7 +2948,7 @@ const TOOLS_FEATURES=[
  {g:'启动类',id:'thb',name:'远光脉冲',desc:'仅老款 Model 3/Y 拨杆车型、BODY + CHASSIS',get:'/api/hbstrobe/stats',key:'enabled',
   setUrl:v=>'/api/hbstrobe/update?enabled='+(v?1:0),
   detail:'仅支持老款 Model 3/Y 拨杆车型的远光请求，灯光效果需台架验证。'},
- {g:'启动类',id:'ttlssc',name:'红绿灯启停（TLSSC）',desc:'请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
+ {g:'启动类',id:'ttlssc',name:'红绿灯和停止标志启停',desc:'辅助驾驶时请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
   setUrl:v=>v?'/api/summon/tlssc-enable':'/api/summon/tlssc-disable',
   detail:'请求交通信号灯与停止标志控制，是否停车、起步或需确认以车辆为准。'},
  {g:'联动类',id:'tblink',name:'自动打转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
@@ -2991,11 +2988,11 @@ const TOOLS_FEATURES=[
   options:[['1','美国'],['2','韩国'],['3','新西兰']],offLabel:'原厂',
   setUrl:(v,pv)=>'/api/country/update?countryMode='+(v?pv:'0'),
   detail:'仅调整地区模式。地图设置独立，实际召唤能力以车辆为准。'},
- {g:'启动类',id:'tnagm',name:'NAG 方式',desc:'扭矩 / TSL9 抑制方式',get:'/api/nag/stats',key:'method',valueKey:'method',
+ {g:'启动类',id:'tnagm',name:'方向盘提醒辅助方式',desc:'按车型选择扭矩方式或滚轮方式',get:'/api/nag/stats',key:'method',valueKey:'method',
   options:[['0','扭矩（现有方式）'],['1','TSL9']],noOff:true,
   setUrl:(v,pv)=>'/api/nag/update?method='+(pv||'0'),
   detail:'按车型支持选择扭矩或 TSL9。'},
- {g:'启动类',id:'thwg',name:'TLSSC 高速闸门',desc:'高速时阻止自动启停',get:'/api/summon/stats',key:'tlsscHighwayGateEnabled',
+ {g:'启动类',id:'thwg',name:'高速道路保护',desc:'高速或快速路上不触发红绿灯启停',get:'/api/summon/stats',key:'tlsscHighwayGateEnabled',
   setUrl:v=>'/api/summon/tlssc-highway-gate?enabled='+(v?1:0),
   detail:'高速/快速路时不触发 TLSSC 自动启停，避免高速误停。默认关闭。'},
  {g:'联动类',id:'tblind',name:'盲区变道',desc:'原厂/标准/激进/MAD MAX',get:'/api/ulc/stats',key:'ulcBlindMode',valueKey:'ulcBlindMode',
@@ -3121,7 +3118,7 @@ function applyHomeTlssc(s){
  if(!s||typeof s.tlsscRestoreSupported!=='boolean')return;
  const r=$id('homeTlsscRestore'),n=$id('homeTlsscNoreboot');
  if(r){r.checked=!!s.tlsscRestore;r.disabled=s.tlsscRestoreSupported!==true;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启':'关闭',r.checked)}
- if(n){const enabled=s.tlsscRestoreSupported===true&&!!s.tlsscRestore&&s.tlsscNoRebootSupported!==false;n.checked=enabled&&!!s.tlsscNoReboot;n.disabled=!enabled;setState('homeTlsscNoreboot',enabled?(n.checked?'已开启':'关闭'):'先开恢复',n.checked);$id('homeTlsscNorebootRow')?.classList.toggle('toolRowDim',!enabled)}
+ if(n){const enabled=s.tlsscRestoreSupported===true&&!!s.tlsscRestore&&s.tlsscNoRebootSupported!==false;n.checked=enabled&&!!s.tlsscNoReboot;n.disabled=!enabled;setState('homeTlsscNoreboot',enabled?(n.checked?'已开启':'关闭'):'请先开启EAP',n.checked);$id('homeTlsscNorebootRow')?.classList.toggle('toolRowDim',!enabled)}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
 async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}
