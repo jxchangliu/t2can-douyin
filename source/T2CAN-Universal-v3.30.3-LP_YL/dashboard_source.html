@@ -885,16 +885,8 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <button type="button" class="listrow clickable" id="factoryResetBtn"><span><span class="listkey nvsDanger">恢复出厂设置</span><span class="listdesc">清除所有设置、Wi-Fi 和已配对按键</span></span><span class="chev" aria-hidden="true">›</span></button>
 </section>
 </main><main class="page" data-page="tools">
-<div class="pageTitle">功能</div><div class="pageSub">点按功能查看说明。</div>
+<div class="pageTitle">功能</div><div class="pageSub">仅保留常用功能；高级设置请到设置页。</div>
 <div id="toolsStatus" role="status" class="listdesc"></div><div id="toolsGroups"></div>
-<div class="sectionhead tight"><div class="sectiontitle">系统</div></div>
-<section class="card">
-<div class="listrow" id="factoryResetRow"><div><div class="listkey">恢复出厂设置</div><div class="listdesc">清空车型、WiFi 与全部功能配置，回到首次开机状态（固件不变）</div></div><button class="btn" id="extensionFactoryResetBtn" type="button" style="background:var(--red);color:#fff;padding:8px 14px">恢复</button></div>
-</section>
-<div class="sectionhead tight"><div class="sectiontitle">社区</div></div>
-<section class="card">
-<a class="listrow" href="https://t.me/t2can" target="_blank" rel="noopener"><div><div class="listkey">Telegram 群</div><div class="listdesc">https://t.me/t2can</div></div><span class="chev">›</span></a>
-</section>
 </main><main class="page" data-page="tutorial">
 <h1 class="pageTitle">教程</h1>
 <nav class="guideNav" aria-label="教程目录"><a href="#guideRules">法律法规</a><a href="#guideSetup">固件安装</a><a href="#guideTerms">功能说明</a><a href="#guideRestore">更新恢复</a></nav>
@@ -2930,14 +2922,16 @@ async function checkDisclaimer(){
  if(s&&universalBootReady&&!document.body.classList.contains('setup-active'))modal('disclaimerModal',s.agreed===false);
 }
 // TOOLS_FEATURES v7：纯开关用 toggle，选择型用选择框（无独立开关）
+// 功能页只展示高频入口；其余功能保留在设置页、诊断页和固件内核中。
+const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry'];
 const TOOLS_FEATURES=[
- {g:'启动类',id:'tnag',name:'方向盘提醒辅助',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
+ {g:'常用功能',id:'tnag',name:'方向盘提醒辅助',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},
  {g:'启动类',id:'tisa',name:'超速提示抑制（ISA）',desc:'减少 AP 期间的超速警告音',get:'/api/isa-suppression/config',key:'enabled',
   setUrl:v=>'/api/isa-suppression/config?enabled='+(v?1:0),
   detail:'请求减少 AP 期间的超速提示音。'},
- {g:'启动类',id:'tpreheat',name:'电池预热',desc:'选择目标温度即开启预热，选「关闭」停止',get:'/api/preheat/stats',key:'enabled',valueKey:'targetC',
+ {g:'常用功能',id:'tpreheat',name:'电池预热',desc:'选择目标温度即开启预热，选「关闭」停止',get:'/api/preheat/stats',key:'enabled',valueKey:'targetC',
   options:[['20','20°C'],['25','25°C'],['30','30°C'],['35','35°C'],['40','40°C'],['45','45°C'],['50','50°C']],
   setUrl:(v,pv)=>v?'/api/preheat/set?enabled=1&targetC='+pv:'/api/preheat/set?enabled=0',
   detail:'选择目标温度后开始预热，达到目标会自动停止。'},
@@ -2948,13 +2942,13 @@ const TOOLS_FEATURES=[
  {g:'启动类',id:'thb',name:'远光脉冲',desc:'仅老款 Model 3/Y 拨杆车型、BODY + CHASSIS',get:'/api/hbstrobe/stats',key:'enabled',
   setUrl:v=>'/api/hbstrobe/update?enabled='+(v?1:0),
   detail:'仅支持老款 Model 3/Y 拨杆车型的远光请求，灯光效果需台架验证。'},
- {g:'启动类',id:'ttlssc',name:'红绿灯和停止标志启停',desc:'辅助驾驶时请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
+ {g:'常用功能',id:'ttlssc',name:'红绿灯和停止标志启停',desc:'辅助驾驶时请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
   setUrl:v=>v?'/api/summon/tlssc-enable':'/api/summon/tlssc-disable',
   detail:'请求交通信号灯与停止标志控制，是否停车、起步或需确认以车辆为准。'},
- {g:'联动类',id:'tblink',name:'自动打转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
+ {g:'驾驶辅助',id:'tblink',name:'自动打转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
   setUrl:v=>v?'/api/blinkA/enable':'/api/blinkA/disable',
   detail:'NOA 变道时请求打灯。免确认变道开启时暂停，关闭后自动恢复。'},
- {g:'联动类',id:'tulc',name:'免确认变道',desc:'选择生效时机即开启；选「关闭」停止',get:'/api/ulc/stats',key:'stalkConfirmEnabled',valueKey:'stalkConfirmTimingMode',
+ {g:'驾驶辅助',id:'tulc',name:'免确认变道',desc:'选择生效时机即开启；选「关闭」停止',get:'/api/ulc/stats',key:'stalkConfirmEnabled',valueKey:'stalkConfirmTimingMode',
   options:[['0','仅 AP 运行中'],['1','AP 前及运行中']],
   setUrl:(v,pv)=>'/api/ulc/update?confirm='+(v?1:0)+'&timing='+(pv||'0'),
   detail:'选择免确认的生效时机。启用时暂停自动打转向灯。'},
@@ -2969,7 +2963,7 @@ const TOOLS_FEATURES=[
   options:[['1','拨杆双击'],['2','滚轮单击'],['3','滚轮双击']],
   setUrl:(v,pv)=>'/api/continuous-ap/config?enabled='+(v?1:0)+'&method='+(pv||'1'),
   detail:'尝试变道后重新接入 AP，触发方式取决于车型。'},
- {g:'联动类',id:'tr79a',name:'R79 信号控制',desc:'选择处理方式即开启；选「关闭」停止',get:'/api/r79/ap-control/stats',key:'enabled',valueKey:'mode',
+ {g:'驾驶辅助',id:'tr79a',name:'R79 信号控制',desc:'选择处理方式即开启；选「关闭」停止',get:'/api/r79/ap-control/stats',key:'enabled',valueKey:'mode',
   options:[['0','AP 期间阻止'],['1','AP 结束后延迟']],
   setUrl:(v,pv)=>'/api/r79/ap-control/update?enabled='+(v?1:0)+'&mode='+(pv||'0')+'&delaySeconds='+(paramVals['tr79a_delay']||'2')+'&allowManualDriving='+(paramVals['tr79a_manual']||'0'),
   detail:'LAB 实验功能：按所选策略处理 R79 信号。保持默认设置，变更不代表车辆功能已生效。'},
@@ -2984,15 +2978,15 @@ const TOOLS_FEATURES=[
   options:[['0','底盘 CAN B'],['1','车身 CAN A']],
   setUrl:(v,pv)=>'/api/vision-control/update?disabled='+(v?1:0)+'&bus='+(pv||'0'),
   detail:'选择总线以请求关闭视觉限速识别，选「关闭」恢复。'},
- {g:'扩展功能',id:'tcountry',name:'召唤地区模式',desc:'切换其他国家可启用 +85 米召唤距离，地图模式在设置页单独调整',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
+ {g:'召唤设置',id:'tcountry',name:'召唤地区模式',desc:'切换其他国家可启用 +85 米召唤距离，地图模式在设置页单独调整',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
   options:[['1','美国 · +85 米'],['2','韩国 · +85 米'],['3','新西兰 · +85 米']],offLabel:'原厂',
   setUrl:(v,pv)=>'/api/country/update?countryMode='+(v?pv:'0'),
   detail:'选择美国、韩国或新西兰后启用 +85 米召唤距离。地图区域需在设置页单独调整，实际召唤能力以车辆为准。'},
- {g:'启动类',id:'tnagm',name:'方向盘提醒辅助方式',desc:'按车型选择扭矩方式或滚轮方式',get:'/api/nag/stats',key:'method',valueKey:'method',
+ {g:'常用功能',id:'tnagm',name:'方向盘提醒辅助方式',desc:'按车型选择扭矩方式或滚轮方式',get:'/api/nag/stats',key:'method',valueKey:'method',
   options:[['0','扭矩（现有方式）'],['1','TSL9']],noOff:true,
   setUrl:(v,pv)=>'/api/nag/update?method='+(pv||'0'),
   detail:'按车型支持选择扭矩或 TSL9。'},
- {g:'启动类',id:'thwg',name:'高速道路保护',desc:'高速或快速路上不触发红绿灯启停',get:'/api/summon/stats',key:'tlsscHighwayGateEnabled',
+ {g:'常用功能',id:'thwg',name:'高速道路保护',desc:'高速或快速路上不触发红绿灯启停',get:'/api/summon/stats',key:'tlsscHighwayGateEnabled',
   setUrl:v=>'/api/summon/tlssc-highway-gate?enabled='+(v?1:0),
   detail:'高速/快速路时不触发 TLSSC 自动启停，避免高速误停。默认关闭。'},
  {g:'联动类',id:'tblind',name:'盲区变道',desc:'原厂/标准/激进/MAD MAX',get:'/api/ulc/stats',key:'ulcBlindMode',valueKey:'ulcBlindMode',
@@ -3014,7 +3008,7 @@ const TOOLS_FEATURES=[
  {g:'扩展功能',id:'tbanned',name:'封禁车解锁',desc:'为被封禁车辆恢复注入',get:'/api/features/status',key:'banned',
   setUrl:v=>'/api/features/banned?enabled='+(v?1:0),
   detail:'为被封禁车辆（如海淘车 FSD 被封）恢复功能注入。正常车辆勿开。'}
-];
+].filter(f=>TOOLS_FEATURE_MENU_IDS.includes(f.id));
 
 const paramVals={};
 function featureSupported(f,s,cap){
@@ -3042,7 +3036,7 @@ function controlHtml(f){
 function renderToolsGroups(){
  const holder=$id('toolsGroups');if(!holder)return;
  const liveTemperature='<div class="toolTemp"><span>当前电池温度</span><strong id="temp_tpreheat">等待车辆数据</strong></div>';
- holder.innerHTML=['启动类','联动类','提示类','扩展功能'].map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+TOOLS_FEATURES.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
+ holder.innerHTML=['常用功能','驾驶辅助','召唤设置'].map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+TOOLS_FEATURES.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
  TOOLS_FEATURES.forEach(f=>{
   const el=$id(f.options?'sel_'+f.id:f.id);if(el)el.onchange=()=>saveFeature(f,el);
   const row=$id('row_'+f.id);if(row)row.onclick=e=>{if(e.target.closest('.toggle,select'))return;const dt=$id('detail_'+f.id);if(dt)row.classList.toggle('open',dt.classList.toggle('show'))};
