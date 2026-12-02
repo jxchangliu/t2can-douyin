@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "1f3a08cd89b67785fdd8288c73edd6c614a39b6324e84a34f1d2326afe974ca3"
+    "sha256": "198b027922408f4494d2c056a51e222b39e59cf645b65d97eb471d084d830e35"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "6d613b3ec0c9b3771f683d453591d6b6c8967754ceaf4f8a914a47f6b18827c9"
+    "sha256": "d0106a7f248bbbfb3dc088bcf1f4ee3c7a1984cb8d9cb7bb02a5441284e86ca5"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -305,11 +305,11 @@
   },
   {
     "path": "tools/extension-controls.js",
-    "sha256": "848e632418a19d7e9c906f9c8e5810fd0f9664034949c2d22b4cfd5fb899b25d"
+    "sha256": "c4aa134a1feba2f5a9a3a9a1df56c49421880a0334c90c01a197ed90d78e15fe"
   },
   {
     "path": "tools/features.js",
-    "sha256": "8b80d16f0ef8572e0315336a7e9bb227517df9657a979a4b962f255060ff78da"
+    "sha256": "b4749905d7ce69430168a4ca1fe4f1fc35c010a9997f9df315d25f812b79b63c"
   },
   {
     "path": "tsl9_hands_on_0x399_pure.h",
