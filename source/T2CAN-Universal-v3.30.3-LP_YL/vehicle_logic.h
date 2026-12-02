@@ -5471,8 +5471,12 @@ static void featureCfgLoad() {
     const bool storedBanned = found ? bytes[2] != 0u : prefs.getBool("banned", false);
     const bool storedDoor = found ? bytes[3] != 0u : prefs.getBool("doorCancel", false);
     const bool storedRestore = found ? bytes[4] != 0u : prefs.getBool("tlRestore", false);
-    const bool storedNoReboot =
+    const bool storedNoRebootRaw =
         featuresOpened && prefs.getBool(TLSSC_REPLAY_FLAG_KEY, false);
+    // Automatic replay is part of EAP Restore, not an independent option.
+    // Heal configurations saved by older dashboards where the two switches
+    // could diverge.
+    const bool storedNoReboot = storedRestore;
     const bool persistedApDriveProfile = found ? bytes[5] != 0u : prefs.getBool("apDrive", false);
     const uint8_t persistedApRegen = found ? bytes[6] : prefs.getUChar("apRegen", AP_DRIVE_REGEN_REDUCED_RAW);
     const bool persistedRightScroll = found ? bytes[7] != 0u : prefs.getBool("rsEnabled", false);
@@ -5486,6 +5490,8 @@ static void featureCfgLoad() {
     featureCfgReadOk = prefs.ok();
     prefs.end();
     if (!featureCfgReadOk) return;
+    if (storedNoRebootRaw != storedNoReboot)
+      (void)tlsscNoRebootPersist(storedNoReboot);
     bannedCar = storedBanned;
     portENTER_CRITICAL(&fsdLabMux);
     fsdLabSignals[0].enabled = false;

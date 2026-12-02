@@ -119,23 +119,14 @@ async function saveFeature(f,el){
 }
 function applyHomeTlssc(s){
  if(!s||typeof s.tlsscRestoreSupported!=='boolean')return;
- const r=$id('homeTlsscRestore'),n=$id('homeTlsscNoreboot');
+ const r=$id('homeTlsscRestore');
  if(r){r.checked=!!s.tlsscRestore;r.disabled=s.tlsscRestoreSupported!==true;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启':'关闭',r.checked)}
- if(n){const enabled=s.tlsscRestoreSupported===true&&!!s.tlsscRestore&&s.tlsscNoRebootSupported!==false;n.checked=enabled&&!!s.tlsscNoReboot;n.disabled=!enabled;setState('homeTlsscNoreboot',enabled?(n.checked?'已开启':'关闭'):'请先开启EAP',n.checked);$id('homeTlsscNorebootRow')?.classList.toggle('toolRowDim',!enabled)}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
 async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}
 if($id('homeTlsscRestore'))$id('homeTlsscRestore').onchange=e=>{
  const target=$id('tlsscRestoreToggle'),want=e.target.checked;e.target.checked=false;
  if(target&&!target.disabled){target.checked=want;target.dispatchEvent(new Event('change',{bubbles:true}))}
-};
-if($id('homeTlsscNoreboot'))$id('homeTlsscNoreboot').onchange=async e=>{
- const input=e.target,want=input.checked,status=$id('homeTlsscStatus');
- input.checked=!want;input.disabled=true;status.textContent='正在保存…';
- const res=await jpost('/api/features/tlssc-no-reboot?enabled='+(want?1:0));
- status.textContent=res.ok?'':'免重启设置保存失败';
- if(res.ok)window.__t2ApplyFeatures?.(res.data);
- else await refreshHomeTlssc();
 };
 if($id('extensionFactoryResetBtn'))$id('extensionFactoryResetBtn').onclick=()=>modal('factoryWarningModal',true);
 if($id('disclaimerAgreeBtn'))$id('disclaimerAgreeBtn').onclick=async()=>{const res=await jpost('/api/disclaimer/agree');if(res.ok)modal('disclaimerModal',false);else{const el=$id('disclaimerSaveStatus');if(el)el.textContent='保存失败，请检查连接后重试'}};

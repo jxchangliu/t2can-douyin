@@ -3384,6 +3384,12 @@ static void httpFeatureTlsscNoReboot() {
     server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid enabled\"}");
     return;
   }
+  // Kept for API compatibility only. Automatic replay is managed by EAP
+  // Restore and cannot be changed independently anymore.
+  if (enabled != tlsscRestoreEnabled) {
+    server.send(409, "application/json", "{\"ok\":false,\"error\":\"automatic restore is managed by EAP\"}");
+    return;
+  }
   if (enabled && (!activeProfileTlsscRestoreSupported() || !tlsscRestoreEnabled)) {
     server.send(409, "application/json", "{\"ok\":false,\"error\":\"TLSSC Restore must be enabled first\"}");
     return;

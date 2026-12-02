@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "a98eec7d03409773c28ff0388ce8828d4a6c00175a71d986250b7864a752214c"
+    "sha256": "dc88b3912769d2dbf78ebb805c5dba5046895bce168ff27e8bb92c06056dc952"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "c93400a5d4e30b7480830ad72855ee97cbabeb7b42a3da9defa36f5f489a994b"
+    "sha256": "d66de374e37d9f50cca095c6c757708f90f4d1fed31482a1b6e1fdd612d76da4"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -305,7 +305,7 @@
   },
   {
     "path": "tools/extension-controls.js",
-    "sha256": "4e38e3d16dc1bf948f9f5152f3cacb203d7042fcd26af47f9307b34800411dc4"
+    "sha256": "0f2e8452c73d98194a49bce71c5af288b5cfd39964a85c30448f6874b8f30ee9"
   },
   {
     "path": "tools/features.js",
@@ -333,7 +333,7 @@
   },
   {
     "path": "vehicle_logic.h",
-    "sha256": "6b388a996a11dd7f19de85fc230c19982a656050bb0387f18c4610ade78b887c"
+    "sha256": "2678cdc57e07f28e3a14d4c910dfe26d3b4da63d1c98af8b69b6fb821aa8d9df"
   },
   {
     "path": "vehicle_profile.h",
@@ -345,6 +345,6 @@
   },
   {
     "path": "web_api.h",
-    "sha256": "328e61bbde7abb1fe7c4008ba9bccda0f471b6c9858a41db3a1409d0645b9d70"
+    "sha256": "543038faef18b85c51bdb63125df59b69c36ccd6143c8746e0a40756c7c9d6a1"
   }
 ]
