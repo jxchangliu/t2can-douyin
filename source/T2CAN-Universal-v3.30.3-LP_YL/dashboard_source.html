@@ -850,7 +850,6 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <div class="sectionhead"><h2 class="sectiontitle">实验功能</h2></div>
 <section class="card" id="experimentalSettingsCard">
 <button type="button" class="listrow clickable" data-panel="panelR79"><span><span class="listkey">R79 模式</span><span class="listdesc">选择 R79 覆盖模式及应用时机。</span></span><span class="chev" aria-hidden="true">›</span></button>
-<button type="button" id="fsdLabSection" class="listrow clickable modelSMenuHidden hiddenByProfile" data-panel="panelFsdVisualisation"><span><span class="listkey">FSD 可视化</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable" data-panel="panelLabAutoLaneChange"><span><span class="listkey">启用自动变道</span><span class="listdesc">标准 AP 自动变道。</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable" data-panel="panelCountry" id="countryOverrideSettingsRow"><span><span class="listkey">国家 / 地图</span><span class="listdesc">更改国家和地图信号。</span></span><span class="rowRight"><span class="value" id="countryOverrideRowState">原厂 / 原厂</span><span class="chev" aria-hidden="true">›</span></span></button>
 <button type="button" class="listrow clickable modelSMenuHidden" data-panel="panelUlc"><span><span class="listkey">变道</span><span class="listdesc" id="setAlcDesc">非高速公路变道</span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -945,7 +944,6 @@ body.boot-checking>:not(#bootStatus),body.firmwareInstallActive>:not(.firmwareIn
 <div class="listrow"><div><div class="listkey">关闭车内摄像头监控</div><div class="listdesc">AP 时车内摄像头会监控驾驶员注意力。开启后请求关闭此监控，减少分心提示。</div></div></div>
 <div class="listrow"><div><div class="listkey">关闭摄像头限速识别</div><div class="listdesc">车辆用摄像头识别路边限速牌。开启后关闭此功能，减少限速提示。</div></div></div>
 <div class="listrow"><div><div class="listkey">召唤距离解锁（±85 米）</div><div class="listdesc">切换到美国等地区模式，解除智能召唤的距离限制（±85 米）。需要行驶/AP 状态才生效。</div></div></div>
-<div class="listrow"><div><div class="listkey">FSD 可视化</div><div class="listdesc">实验功能（需 LAB）。</div></div></div>
 <div class="listrow"><div><div class="listkey">封禁车解锁</div><div class="listdesc">为被封禁车辆恢复注入。</div></div></div>
 </section>
 
@@ -3011,9 +3009,6 @@ const TOOLS_FEATURES=[
   options:[['1','Mode 1（默认）'],['2','Mode 2']],noOff:true,
   setUrl:(v,pv)=>'/api/r79/update?mode='+(pv||'1'),
   detail:'R79 注入传输时序：Mode 1（默认）/Mode 2，一般保持 Mode 1。'},
- {g:'扩展功能',id:'tfsd',name:'FSD 可视化',desc:'让中控屏显示 FSD 可视化界面（Autopilot 视觉化增强）',get:'/api/lab/fsd/stats',key:'enableEcho',
-  setUrl:v=>'/api/lab/fsd/update?field=enable&enabled='+(v?1:0)+'&value='+(v?1:0),
-  detail:'请求 FSD 可视化配置。本版本 LAB 已内置开启，不支持 Model S/X；不授予 FSD 驾驶能力，效果需实车确认。'},
  {g:'扩展功能',id:'tbanned',name:'封禁车解锁',desc:'为被封禁车辆恢复注入',get:'/api/features/status',key:'banned',
   setUrl:v=>'/api/features/banned?enabled='+(v?1:0),
   detail:'为被封禁车辆（如海淘车 FSD 被封）恢复功能注入。正常车辆勿开。'}
@@ -3022,7 +3017,7 @@ const TOOLS_FEATURES=[
 const paramVals={};
 function featureSupported(f,s,cap){
  if(s.supported===false)return false;
- if(['talc','tr79a','tfsd'].includes(f.id)&&!cap.lab)return false;
+ if(['talc','tr79a'].includes(f.id)&&!cap.lab)return false;
  if(f.id==='tnag')return cap.nagSupported!==false;
  if(f.id==='tulc')return s.stalkConfirmSupported===true;
  if(['tblink','tblinkd','tblind','ttlssc','thwg'].includes(f.id))return cap.advancedEapSupported!==false;
@@ -3080,8 +3075,8 @@ function applyRowState(f,s,cap,noConfirm){
   }
  }else el.checked=on;
  lastRead.set(f.id,f.options?el.value:el.checked);
- const paused=on&&((f.id==='tblink'&&noConfirm)||(f.id==='tfsd'&&s.apBlocked));
- setState(f.id,!supported?(['talc','tr79a','tfsd'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
+ const paused=on&&f.id==='tblink'&&noConfirm;
+ setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
  if(f.id==='tr79a'){paramVals.tr79a_delay=String(s.delaySeconds??2);paramVals.tr79a_manual=s.allowManualDriving?'1':'0'}
 }
 async function refreshTools(force=false){

@@ -25,7 +25,7 @@ async function checkDisclaimer(){
 const paramVals={};
 function featureSupported(f,s,cap){
  if(s.supported===false)return false;
- if(['talc','tr79a','tfsd'].includes(f.id)&&!cap.lab)return false;
+ if(['talc','tr79a'].includes(f.id)&&!cap.lab)return false;
  if(f.id==='tnag')return cap.nagSupported!==false;
  if(f.id==='tulc')return s.stalkConfirmSupported===true;
  if(['tblink','tblinkd','tblind','ttlssc','thwg'].includes(f.id))return cap.advancedEapSupported!==false;
@@ -83,8 +83,8 @@ function applyRowState(f,s,cap,noConfirm){
   }
  }else el.checked=on;
  lastRead.set(f.id,f.options?el.value:el.checked);
- const paused=on&&((f.id==='tblink'&&noConfirm)||(f.id==='tfsd'&&s.apBlocked));
- setState(f.id,!supported?(['talc','tr79a','tfsd'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
+ const paused=on&&f.id==='tblink'&&noConfirm;
+ setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
  if(f.id==='tr79a'){paramVals.tr79a_delay=String(s.delaySeconds??2);paramVals.tr79a_manual=s.allowManualDriving?'1':'0'}
 }
 async function refreshTools(force=false){

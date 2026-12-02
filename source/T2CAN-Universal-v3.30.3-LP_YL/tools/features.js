@@ -80,9 +80,6 @@ const TOOLS_FEATURES=[
   options:[['1','Mode 1（默认）'],['2','Mode 2']],noOff:true,
   setUrl:(v,pv)=>'/api/r79/update?mode='+(pv||'1'),
   detail:'R79 注入传输时序：Mode 1（默认）/Mode 2，一般保持 Mode 1。'},
- {g:'扩展功能',id:'tfsd',name:'FSD 可视化',desc:'让中控屏显示 FSD 可视化界面（Autopilot 视觉化增强）',get:'/api/lab/fsd/stats',key:'enableEcho',
-  setUrl:v=>'/api/lab/fsd/update?field=enable&enabled='+(v?1:0)+'&value='+(v?1:0),
-  detail:'请求 FSD 可视化配置。本版本 LAB 已内置开启，不支持 Model S/X；不授予 FSD 驾驶能力，效果需实车确认。'},
  {g:'扩展功能',id:'tbanned',name:'封禁车解锁',desc:'为被封禁车辆恢复注入',get:'/api/features/status',key:'banned',
   setUrl:v=>'/api/features/banned?enabled='+(v?1:0),
   detail:'为被封禁车辆（如海淘车 FSD 被封）恢复功能注入。正常车辆勿开。'}

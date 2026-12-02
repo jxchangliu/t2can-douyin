@@ -1187,7 +1187,10 @@ static bool countryOverrideApplySelection(uint8_t country, uint8_t map) {
   return saved;
 }
 
-// LAB FSD echoes use physical Chassis CAN B; visualisation is persisted.
+// The Douyin build keeps FSD visualisation disabled. Retain the legacy state
+// container and API compatibility so older saved configurations can be read
+// and cleared without allowing any FSD visualisation transmission.
+static constexpr bool FSD_LAB_FEATURE_ENABLED = false;
 static portMUX_TYPE fsdLabMux = portMUX_INITIALIZER_UNLOCKED;
 struct FsdLabSignal {
   bool enabled = false;
@@ -1220,7 +1223,8 @@ static bool fsdLabApBlocked() {
   return pause && active;
 }
 static bool fsdLabSupported() {
-  return !activeProfileIsModelS2017() && activeCanBIsChassis();
+  return FSD_LAB_FEATURE_ENABLED &&
+      !activeProfileIsModelS2017() && activeCanBIsChassis();
 }
 static bool fsdLabSetPauseOnAp(bool enabled) {
   if (!canTxBarrierMutex ||
@@ -5484,9 +5488,14 @@ static void featureCfgLoad() {
     if (!featureCfgReadOk) return;
     bannedCar = storedBanned;
     portENTER_CRITICAL(&fsdLabMux);
-    fsdLabSignals[0].enabled = storedFsdVisual <= 3u && (storedFsdVisual & 1u);
-    fsdLabSignals[0].value = storedFsdVisual <= 3u ? ((storedFsdVisual >> 1) & 1u) : 1u;
+    fsdLabSignals[0].enabled = false;
+    fsdLabSignals[0].value = 1u;
+    fsdLabSignals[1].enabled = false;
+    fsdLabSignals[1].value = 1u;
+    fsdLabPauseOnAp = false;
     portEXIT_CRITICAL(&fsdLabMux);
+    if ((storedFsdVisual & 1u) != 0u)
+      (void)fsdLabPersistVisualisation(false, 1u);
     doorOpenCancelEnabled = storedDoor; tlsscRestoreEnabled = storedRestore;
     tlsscNoRebootEnabled = storedNoReboot;
     portENTER_CRITICAL(&blinkAMux);

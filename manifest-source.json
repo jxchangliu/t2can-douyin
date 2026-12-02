@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "ccef671e5f4428ac3b3028ae3fe605bce49eae051ab08bbd86e3e8c5be80140b"
+    "sha256": "83bcd7f2637855d27a761be440f474ddf09e22153085b78170f8e3a3ed4437c9"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "c3376fc74e28fef22d51aa4de4310ca5380ca2d8cb50a6f23690e0b599b2a96a"
+    "sha256": "4017fb355d2f95b713a70ecab3988ec8dcce8275d3ad1262503c7d00d3794728"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -305,11 +305,11 @@
   },
   {
     "path": "tools/extension-controls.js",
-    "sha256": "d7593e886ceaa95971c71620ddaf3db9f4d165856bb169cf34c4ebc516e94586"
+    "sha256": "4e38e3d16dc1bf948f9f5152f3cacb203d7042fcd26af47f9307b34800411dc4"
   },
   {
     "path": "tools/features.js",
-    "sha256": "59b4d00f0db5accee73e370455871beea861b51a7070f648043ee3c335363216"
+    "sha256": "d5c5b7c26cc09ac0741b49210195b0162919b20a7bda829a22fdd4f47b2f507e"
   },
   {
     "path": "tsl9_hands_on_0x399_pure.h",
@@ -333,7 +333,7 @@
   },
   {
     "path": "vehicle_logic.h",
-    "sha256": "6ef82ce871964527d27eb5ae44df2c4000fc55d69fc340294f49c9b8f5d1668b"
+    "sha256": "6b388a996a11dd7f19de85fc230c19982a656050bb0387f18c4610ade78b887c"
   },
   {
     "path": "vehicle_profile.h",
