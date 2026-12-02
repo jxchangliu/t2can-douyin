@@ -1,11 +1,11 @@
 // TOOLS_FEATURES v7：纯开关用 toggle，选择型用选择框（无独立开关）
 // 功能页只展示高频入口；其余功能保留在设置页、诊断页和固件内核中。
-const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','talc','thb','tdyn','tcap'];
+const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
 const TOOLS_FEATURES=[
  {g:'常用功能',id:'tnag',name:'方向盘提醒辅助',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},
- {g:'启动类',id:'tisa',name:'超速提示抑制（ISA）',desc:'减少 AP 期间的超速警告音',get:'/api/isa-suppression/config',key:'enabled',
+ {g:'提示与识别',id:'tisa',name:'超速提示抑制（ISA）',desc:'减少 AP 期间的超速警告音',get:'/api/isa-suppression/config',key:'enabled',
   setUrl:v=>'/api/isa-suppression/config?enabled='+(v?1:0),
   detail:'请求减少 AP 期间的超速提示音。'},
  {g:'常用功能',id:'tpreheat',name:'电池预热',desc:'选择目标温度即开启预热，选「关闭」停止',get:'/api/preheat/stats',key:'enabled',valueKey:'targetC',
