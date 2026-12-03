@@ -1087,6 +1087,8 @@ struct CanTrafficUiSnapshot {
   bool twaiSeen;
   bool mcpOnline;
   bool twaiOnline;
+  uint32_t mcpLastMs;
+  uint32_t twaiLastMs;
   uint32_t mcpAgeMs;
   uint32_t twaiAgeMs;
 };
@@ -1096,6 +1098,8 @@ static CanTrafficUiSnapshot canTrafficUiSnapshot() {
   const uint32_t lastA = lastCanAFrameMs;
   const uint32_t lastB = lastCanBFrameMs;
   CanTrafficUiSnapshot t = {};
+  t.mcpLastMs = lastA;
+  t.twaiLastMs = lastB;
   t.mcpSeen = lastA != 0;
   t.twaiSeen = lastB != 0;
   t.mcpAgeMs = t.mcpSeen ? (uint32_t)(now - lastA) : 0;
@@ -1125,6 +1129,170 @@ static String canTrafficStatsToJson() {
   jw.u32("mcpRxOverflowLastFlags", overflowLastFlags);
   jw.finish();
   return s;
+}
+
+static inline uint32_t topologyCounterDelta(uint32_t current,
+                                            uint32_t baseline) {
+  return current >= baseline ? current - baseline : current;
+}
+
+static String canTopologyCheckToJson() {
+  const uint32_t now = (uint32_t)millis();
+  const CanTrafficUiSnapshot traffic = canTrafficUiSnapshot();
+  const CanTopologyDiagnosticSnapshotPure evidence =
+      canTopologyDiagnosticSnapshot();
+  uint32_t overflowCount = 0, overflowLastMs = 0;
+  uint8_t overflowFlags = 0;
+  mcpRxOverflowSnapshot(overflowCount, overflowLastMs, overflowFlags);
+  twai_status_info_t twai = {};
+  const bool twaiOk = twai_get_status_info(&twai) == ESP_OK;
+
+  const uint32_t mcpOverflowDelta = topologyCounterDelta(
+      overflowCount, evidence.mcpOverflowBaseline);
+  const uint32_t mcpBusOffDelta = topologyCounterDelta(
+      canAMcpBusOffCount, evidence.mcpBusOffBaseline);
+  const uint32_t twaiBusOffDelta = topologyCounterDelta(
+      canTwaiBusOffCount, evidence.twaiBusOffBaseline);
+  const uint32_t twaiBusErrorDelta = topologyCounterDelta(
+      twaiOk ? twai.bus_error_count : 0u,
+      evidence.twaiBusErrorBaseline);
+  const uint32_t twaiRxMissedDelta = topologyCounterDelta(
+      twaiOk ? twai.rx_missed_count : 0u,
+      evidence.twaiRxMissedBaseline);
+  const uint32_t twaiRxOverrunDelta = topologyCounterDelta(
+      twaiOk ? twai.rx_overrun_count : 0u,
+      evidence.twaiRxOverrunBaseline);
+  const bool twaiFaultState = twaiOk &&
+      (twai.state == TWAI_STATE_BUS_OFF ||
+       twai.state == TWAI_STATE_RECOVERING);
+  const bool physicalError = !mcpReady || !twaiReady || mcpState == 2u ||
+      mcpBusOffDelta > 0u || twaiBusOffDelta > 0u || !twaiOk ||
+      twaiFaultState || (twaiOk &&
+      (twai.tx_error_counter >= 96u || twai.rx_error_counter >= 96u ||
+       twaiBusErrorDelta >= 3u));
+  const bool overload = mcpOverflowDelta > 0u ||
+      twaiRxMissedDelta > 0u || twaiRxOverrunDelta > 0u;
+  const bool supported = !activeProfileIsModelS2017() &&
+      (activeVehicleTopology == VEHICLE_TOPOLOGY_YL_PARTY_VH ||
+       activeVehicleTopology == VEHICLE_TOPOLOGY_STANDARD_BODY_CHASSIS) &&
+      vehicleProfileTopologyValid(activeVehicleProfile,
+                                  activeVehicleTopology);
+  const uint32_t elapsedMs = evidence.startedMs
+      ? (uint32_t)(now - evidence.startedMs) : 0u;
+  // "Seen" belongs to the current user-started observation window. The global
+  // traffic flags also include frames received before Reset, which would hide
+  // a cable disconnected immediately before a fresh test.
+  const bool canASeenThisWindow = traffic.mcpSeen && evidence.startedMs &&
+      (int32_t)(traffic.mcpLastMs - evidence.startedMs) >= 0;
+  const bool canBSeenThisWindow = traffic.twaiSeen && evidence.startedMs &&
+      (int32_t)(traffic.twaiLastMs - evidence.startedMs) >= 0;
+  const uint8_t aExpectedDistinct =
+      canTopologyPopcount16Pure(evidence.canA.expectedMask);
+  const uint8_t aUnexpectedDistinct =
+      canTopologyPopcount16Pure(evidence.canA.unexpectedMask);
+  const uint8_t bExpectedDistinct =
+      canTopologyPopcount16Pure(evidence.canB.expectedMask);
+  const uint8_t bUnexpectedDistinct =
+      canTopologyPopcount16Pure(evidence.canB.unexpectedMask);
+  const CanTopologyVerdictInputPure verdictInput = {
+      supported, canASeenThisWindow, canBSeenThisWindow,
+      traffic.mcpOnline, traffic.twaiOnline, physicalError, overload,
+      elapsedMs, evidence.canA.expectedHits, evidence.canA.unexpectedHits,
+      evidence.canB.expectedHits, evidence.canB.unexpectedHits,
+      aExpectedDistinct, aUnexpectedDistinct,
+      bExpectedDistinct, bUnexpectedDistinct};
+  const CanTopologyVerdictCodePure verdict =
+      canTopologyVerdictPure(verdictInput);
+  const bool swapped = verdict == CAN_TOPOLOGY_CHANNELS_SWAPPED_PURE;
+  const bool lineFaultPossible =
+      verdict == CAN_TOPOLOGY_CAN_A_MISSING_PURE ||
+      verdict == CAN_TOPOLOGY_CAN_B_MISSING_PURE ||
+      verdict == CAN_TOPOLOGY_NO_TRAFFIC_PURE ||
+      verdict == CAN_TOPOLOGY_PHYSICAL_ERROR_PURE ||
+      verdict == CAN_TOPOLOGY_STALE_PURE;
+  const char *confidence =
+      verdict == CAN_TOPOLOGY_NORMAL_PURE || swapped ? "HIGH" :
+      verdict == CAN_TOPOLOGY_WRONG_OR_MIXED_PURE ? "MEDIUM" : "LOW";
+  const bool yl = activeProfileUsesYlTopology();
+
+  String s;
+  s.reserve(1700);
+  JsonWriterArduino jw(s);
+  jw.boolean("ok", true);
+  jw.boolean("readOnly", true);
+  jw.boolean("probeFramesSent", false);
+  jw.string("state", canTopologyVerdictNamePure(verdict));
+  jw.string("confidence", confidence);
+  jw.boolean("supported", supported);
+  jw.u32("elapsedMs", elapsedMs);
+  jw.u32("observeRequiredMs", CAN_TOPOLOGY_OBSERVE_MS_PURE);
+  jw.string("profile", vehicleProfileName(activeVehicleProfile));
+  jw.string("topology", vehicleProfileTopologyName(activeVehicleTopology));
+  jw.boolean("channelsSwappedSuspected", swapped);
+  jw.boolean("physicalError", physicalError);
+  jw.boolean("overload", overload);
+  jw.boolean("lineFaultPossible", lineFaultPossible);
+  jw.boolean("canHCanLDirectlyDetectable", false);
+  jw.boolean("canHCanLReversalPossible", lineFaultPossible);
+  jw.string("limitation",
+            "CANH/CANL polarity, voltage and termination cannot be measured directly");
+  jw.beginObject("canA");
+  jw.string("expectedRole", activeProfileCanAName());
+  jw.string("unexpectedRole", yl ? "VH" : "CHASSIS");
+  jw.boolean("seen", canASeenThisWindow);
+  jw.boolean("online", traffic.mcpOnline);
+  jw.u32("ageMs", traffic.mcpAgeMs);
+  jw.u32("rxCount", __atomic_load_n(&canARxCount, __ATOMIC_RELAXED));
+  jw.u32("expectedHits", evidence.canA.expectedHits);
+  jw.u32("unexpectedHits", evidence.canA.unexpectedHits);
+  jw.u32("expectedDistinct", aExpectedDistinct);
+  jw.u32("unexpectedDistinct", aUnexpectedDistinct);
+  jw.u32("mcpState", mcpState);
+  jw.u32("errorFlags", mcpLastErrorFlags);
+  jw.u32("busOffDelta", mcpBusOffDelta);
+  jw.u32("overflowDelta", mcpOverflowDelta);
+  jw.endObject();
+  jw.beginObject("canB");
+  jw.string("expectedRole", activeProfileCanBName());
+  jw.string("unexpectedRole", yl ? "PARTY" : "BODY");
+  jw.boolean("seen", canBSeenThisWindow);
+  jw.boolean("online", traffic.twaiOnline);
+  jw.u32("ageMs", traffic.twaiAgeMs);
+  jw.u32("rxCount", __atomic_load_n(&canBRxCount, __ATOMIC_RELAXED));
+  jw.u32("expectedHits", evidence.canB.expectedHits);
+  jw.u32("unexpectedHits", evidence.canB.unexpectedHits);
+  jw.u32("expectedDistinct", bExpectedDistinct);
+  jw.u32("unexpectedDistinct", bUnexpectedDistinct);
+  jw.string("driverState", twaiOk ? twaiStateName(twai.state) : "UNAVAILABLE");
+  jw.u32("txErrorCounter", twaiOk ? twai.tx_error_counter : 0u);
+  jw.u32("rxErrorCounter", twaiOk ? twai.rx_error_counter : 0u);
+  jw.u32("busOffDelta", twaiBusOffDelta);
+  jw.u32("busErrorDelta", twaiBusErrorDelta);
+  jw.u32("rxMissedDelta", twaiRxMissedDelta);
+  jw.u32("rxOverrunDelta", twaiRxOverrunDelta);
+  jw.endObject();
+  jw.finish();
+  return s;
+}
+
+static void httpTopologyCheck() {
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", canTopologyCheckToJson());
+}
+
+static void httpTopologyReset() {
+  uint32_t overflowCount = 0, overflowLastMs = 0;
+  uint8_t overflowFlags = 0;
+  mcpRxOverflowSnapshot(overflowCount, overflowLastMs, overflowFlags);
+  twai_status_info_t twai = {};
+  const bool twaiOk = twai_get_status_info(&twai) == ESP_OK;
+  canTopologyDiagnosticReset(
+      (uint32_t)millis(), overflowCount, canAMcpBusOffCount,
+      canTwaiBusOffCount, twaiOk ? twai.bus_error_count : 0u,
+      twaiOk ? twai.rx_missed_count : 0u,
+      twaiOk ? twai.rx_overrun_count : 0u);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", canTopologyCheckToJson());
 }
 
 static String systemStatsToJson() {
@@ -6047,6 +6215,8 @@ server.on("/update", HTTP_POST, httpOtaFinish, httpOtaUpload);
 
   if (!vehicleProfileSetupMode && !vehicleProfileNvsError) {
     server.on("/api/snapshot", HTTP_GET, httpSnapshot);
+    server.on("/api/topology/check", HTTP_GET, httpTopologyCheck);
+    server.on("/api/topology/reset", HTTP_POST, httpTopologyReset);
     if (activeProfileNagSupported()) {
       server.on("/api/nag/config", HTTP_GET, httpNagConfig);
       server.on("/api/nag/stats", HTTP_GET, httpNagStats);

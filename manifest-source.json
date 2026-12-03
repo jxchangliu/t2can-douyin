@@ -5,7 +5,7 @@
   },
   {
     "path": "T2CAN-Universal-v3.30.3-LP_YL.ino",
-    "sha256": "df9c586224cc6f27f458ee2291bf35bc22dfef680242607ac8ed59c8e7e056e6"
+    "sha256": "d8d0ef0eabd34a7663c969e40cebb868a3e0cd9bac7ea23b9406a6ad4a3dca11"
   },
   {
     "path": "ap_display_hold_pure.h",
@@ -65,11 +65,15 @@
   },
   {
     "path": "can_runtime.h",
-    "sha256": "cc64cfc398500ac46bfc1f3b87ae28eed9debd3addaeb8191a9daff645c4cc59"
+    "sha256": "e6793f98b0f685ad090c1c30d0ba34d067ebe017b8a713ac5e59a43ad9a750b6"
   },
   {
     "path": "can_task_diagnostics_pure.h",
     "sha256": "0a740351e7ae4b2e28cd3f3c1d6744a91524b5cdf1e9a41bdf2bbd85e2a6bb2d"
+  },
+  {
+    "path": "can_topology_diagnostic.h",
+    "sha256": "91944be4e416e049c2fb17e9be1e6e30d51e2fa81f08adbba3604a9966864347"
   },
   {
     "path": "can_usb_logger.h",
@@ -117,7 +121,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "9cd476b9a1853421654ad45b08b1ee3572b493760236ae2d52fed56510f728b0"
+    "sha256": "fe19dcea738255159595ad1b1e1d03152669cf5f87e10887c71c03cf6fd347fb"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +165,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "4d3c193df88d404cac766b15f5eeacc852a0997260caa472edb370fb8e7a19f8"
+    "sha256": "46313e070a263dfa39b73073665a41080d515bcfa2380fbf3c12a034bc291468"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -301,7 +305,7 @@
   },
   {
     "path": "tools/build_dashboard.py",
-    "sha256": "ce809e96db1782c94e2220ced29b5657886cf48259d6cb16edab965116be5f0f"
+    "sha256": "46de62729b086eae820a591bc55acdd0709fb262b083b54e717ba767acf9670a"
   },
   {
     "path": "tools/extension-controls.js",
@@ -345,6 +349,6 @@
   },
   {
     "path": "web_api.h",
-    "sha256": "543038faef18b85c51bdb63125df59b69c36ccd6143c8746e0a40756c7c9d6a1"
+    "sha256": "0ff49b903799eead0f6557ad193a4a8fb79af419d645f642a541c76c898f3052"
   }
 ]

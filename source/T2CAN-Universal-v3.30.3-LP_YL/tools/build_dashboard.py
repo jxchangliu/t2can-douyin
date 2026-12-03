@@ -69,8 +69,17 @@ def minify_dashboard(html: str) -> str:
     html = "".join(parts)
 
     lines = []
+    standalone_block_comment = False
     for line in html.splitlines():
         stripped = line.strip()
+        if standalone_block_comment:
+            if "*/" in stripped:
+                standalone_block_comment = False
+            continue
+        if stripped.startswith("/*"):
+            if "*/" not in stripped:
+                standalone_block_comment = True
+            continue
         if not stripped:
             continue
         if stripped.startswith("<!--") and stripped.endswith("-->"):

@@ -40,6 +40,7 @@
 #include "lab_fonts.h"
 #include "dashboard_icon.h"
 #include "vehicle_profile.h"
+#include "can_topology_diagnostic.h"
 #include "summon_state_pure.h"
 #include "auto_blinker_pure.h"
 #include "preheat_pure.h"
@@ -66,7 +67,7 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-#define FW_VERSION "v3.30.3-douyin-r1"
+#define FW_VERSION "v3.30.3-douyin-r2"
 
 #include "continuous_ap_fsm_pure.h"
 #include "t2can_core_state.h"
@@ -312,6 +313,19 @@ void setup() {
   canTwaiResetErrorAlertWindow();
   canInitTime = millis();
   twaiReady = true;
+  uint32_t topologyOverflow = 0, topologyOverflowLastMs = 0;
+  uint8_t topologyOverflowFlags = 0;
+  mcpRxOverflowSnapshot(topologyOverflow, topologyOverflowLastMs,
+                        topologyOverflowFlags);
+  twai_status_info_t topologyInitialTwai = {};
+  const bool topologyInitialTwaiOk =
+      twai_get_status_info(&topologyInitialTwai) == ESP_OK;
+  canTopologyDiagnosticReset(
+      (uint32_t)millis(), topologyOverflow, canAMcpBusOffCount,
+      canTwaiBusOffCount,
+      topologyInitialTwaiOk ? topologyInitialTwai.bus_error_count : 0u,
+      topologyInitialTwaiOk ? topologyInitialTwai.rx_missed_count : 0u,
+      topologyInitialTwaiOk ? topologyInitialTwai.rx_overrun_count : 0u);
   bootCaptureMarkOnce(&bootCapCanInitDoneMs);
 
   // Start CAN tasks immediately after both controllers are ready/running.

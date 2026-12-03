@@ -878,6 +878,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <button type="button" class="listrow clickable hiddenByAdvanced" data-access="advanced" data-panel="panelDiag"><span><span class="listkey">诊断 / 恢复</span><span class="listdesc">计数器、启动记录和系统日志</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable hiddenByAdvanced" data-access="advanced" data-panel="panelLabCapture"><span><span class="listkey">CAN 研究记录</span><span class="listdesc">记录并下载 CAN 信号。</span></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="listrow clickable" data-panel="panelOta"><span><span class="listkey">固件更新</span><span class="listdesc">安装应用程序 .bin 文件</span></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="listrow clickable" data-panel="panelCanDetect" id="canDetectSettingsRow"><span><span class="listkey">CAN 接线检测</span><span class="listdesc">只读检查两路数据、通道位置和通信错误</span></span><span class="rowRight"><span class="value" id="canDetectRowState">打开检测</span><span class="chev" aria-hidden="true">›</span></span></button>
 <button type="button" class="listrow clickable hiddenByAdvanced" data-access="advanced" data-panel="panelServiceModeSettings" id="serviceModeSettingsRow"><span><span class="listkey">EAP 恢复设置</span><span class="listdesc">管理 EAP 菜单恢复和自动恢复设置。</span></span><span class="chev" aria-hidden="true">›</span></button>
 </section>
 <div class="sectionhead"><h2 class="sectiontitle">重启与重置</h2></div>
@@ -940,28 +941,6 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <div class="listrow"><div><div class="listkey">自动转向灯</div><div class="listdesc">NOA 自动变道时请求自动开启转向灯。</div></div></div>
 <div class="listrow"><div><div class="listkey">红绿灯启停</div><div class="listdesc">辅助驾驶时请求交通信号灯与停止标志控制，实际行为以车辆为准。</div></div></div>
 <div class="listrow"><div><div class="listkey">召唤地区</div><div class="listdesc">切换美国、韩国或新西兰可启用 +85 米召唤距离，实际能力以车辆为准。</div></div></div>
-</section>
-
-<div class="sectionhead tight hiddenByAdvanced" data-access="advanced"><div class="sectiontitle">高级功能说明 · 启动类</div></div>
-<section class="card hiddenByAdvanced" data-access="advanced">
-<div class="listrow"><div><div class="listkey">方向盘提醒辅助</div><div class="listdesc">辅助驾驶时车辆会提示驾驶员握住方向盘。本功能用于减少提示频率，测试时仍须随时准备接管。</div></div></div>
-<div class="listrow"><div><div class="listkey">超速提示抑制（ISA）</div><div class="listdesc">车会因超速发出警告音。开启后 AP 期间减少这些提示音。</div></div></div>
-<div class="listrow"><div><div class="listkey">电池预热</div><div class="listdesc">当前电池温度来自车辆 BMS。预热目标可选 20–50 °C，达到所设平均温度后自动停止。</div></div></div>
-<div class="listrow"><div><div class="listkey">刹车灯动态闪烁</div><div class="listdesc">刹车时让刹车灯更醒目地闪动提醒后车。踩下时请求；深踩模式尚未验证，不可选。</div></div></div>
-<div class="listrow"><div><div class="listkey">远光脉冲</div><div class="listdesc">仅老款 Model 3/Y 拨杆车型实现 0x249 远光脉冲，无拨杆车型不可用。</div></div></div>
-<div class="listrow"><div><div class="listkey">红绿灯启停（TLSSC）</div><div class="listdesc">AP 下自动识别红绿灯/停止标志，请求交通信号灯与停止标志控制。需要车辆支持。</div></div></div>
-<div class="listrow"><div><div class="listkey">方向盘提醒辅助方式</div><div class="listdesc">可按车型选择扭矩方式或滚轮方式。</div></div></div>
-<div class="listrow"><div><div class="listkey">高速道路保护</div><div class="listdesc">在高速或快速路上阻止红绿灯启停功能触发。</div></div></div>
-</section>
-
-<div class="sectionhead tight hiddenByAdvanced" data-access="advanced"><div class="sectiontitle">高级功能说明 · 联动类</div></div>
-<section class="card hiddenByAdvanced" data-access="advanced">
-<div class="listrow"><div><div class="listkey">自动打转向灯</div><div class="listdesc">NOA 自动变道时自动帮你打转向灯。与「免确认变道」冲突：开免确认后本功能暂停。</div></div></div>
-<div class="listrow"><div><div class="listkey">免确认变道</div><div class="listdesc">AP 变道不再需要确认，直接执行。可选生效时机：AP 启动前 / AP 运行中。</div></div></div>
-<div class="listrow"><div><div class="listkey">打灯自动变道（实验）</div><div class="listdesc">普通 AP 下打转向灯后自动完成变道。实验功能，需选执行总线（CAN A/B/两者）。</div></div></div>
-<div class="listrow"><div><div class="listkey">连续辅助驾驶（实验）</div><div class="listdesc">让 AP 保持激活、减少降级提示。开启时必须选触发方式（拨杆双击/滚轮单击/滚轮双击）。</div></div></div>
-<div class="listrow"><div><div class="listkey">R79 信号控制</div><div class="listdesc">R79 是辅助驾驶相关控制信号。开启后 AP 期间拦截/延迟它，防止 AP 被意外打断。AP 老莫名退出时可试试，平时保持关闭。</div></div></div>
-<div class="listrow"><div><div class="listkey">踏板响应</div><div class="listdesc">原厂/轻松/运动/性能。</div></div></div>
 </section>
 
 <h2 class="guideHeading" id="guideRestore">更新与恢复</h2>
@@ -1333,6 +1312,16 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <div class="detailSectionLabel">CAN B 恢复</div>
 <section class="card" id="diagCanBCard"><div class="body"><div class="r"><span class="rk2">CAN 硬重新初始化 / 失败</span><span id="sysReinit">—</span></div><div class="r"><span class="rk2">最近硬重新初始化原因</span><span id="sysReason">—</span></div><div class="r"><span class="rk2">最近心跳超时</span><span id="sysHeartbeatCause">—</span></div><div class="r"><span class="rk2">超时时心跳距今 · A / B</span><span id="sysHeartbeatAge">—</span></div><div class="r"><span class="rk2">心跳超时次数 · A / B / 两者</span><span id="sysHeartbeatCounts">0 / 0 / 0</span></div><div class="r"><span class="rk2">CAN B TWAI 状态</span><span id="sysTwaiState">—</span></div><div class="r"><span class="rk2">最近 CAN B 恢复事件</span><span id="sysTwaiLastEvent">—</span></div><div class="r"><span class="rk2">总线关闭 / 已停止</span><span id="sysTwaiBusOffStopped">0 / 0</span></div><div class="r"><span class="rk2">总线关闭距今</span><span id="sysTwaiBusOffAge">—</span></div><div class="r"><span class="rk2">会话平均值/最小值 · 总线 / 仲裁 / 总线关闭</span><span id="sysTwaiRates">—</span></div><div class="r"><span class="rk2">恢复启动 / 失败</span><span id="sysTwaiRecoveryStart">0 / 0</span></div><div class="r"><span class="rk2">重启成功 / 失败</span><span id="sysTwaiRestart">0 / 0</span></div><div class="r"><span class="rk2">CAN B 接收间隔（最近 / 最大）</span><span id="sysTwaiRxGap">—</span></div><div class="r"><span class="rk2">TWAI TEC / REC</span><span id="sysTwaiErrCounters">—</span></div><div class="r"><span class="rk2">TWAI 发送失败 / 总线错误 / 仲裁失败</span><span id="sysTwaiDriverErrors">—</span></div><div class="r"><span class="rk2">最近总线关闭快照</span><span id="sysTwaiBusOffSnap">—</span></div><div class="r"><span class="rk2">总线关闭队列（发送 / 接收）</span><span id="sysTwaiBusOffQueue">—</span></div><div class="r"><span class="rk2">总线关闭 TEC / REC</span><span id="sysTwaiBusOffErr">—</span></div><div class="r"><span class="rk2">总线关闭发送记录</span><span id="sysCanBTxTrace">—</span></div></div><div class="diagButtons"><button class="btn linkbtn" id="diagSystemStatsJson" style="grid-column:1/-1">系统统计 JSON</button><button class="btn" id="btnResetStats">重置统计</button><button class="btn" id="btnReinit">硬重新初始化</button><a class="btn linkbtn" href="/api/system/boot-capture.csv">启动采集 CSV</a><button class="btn linkbtn" id="diagCanBTxCsv">CAN B 发送 CSV</button></div></section>
 </div></section>
+<section class="panel settingsDetail" id="panelCanDetect"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">CAN 接线检测</div><div class="panelSub">只读观察车辆已有报文，不发送测试帧。保持车辆唤醒并等待约 8 秒。</div>
+<section class="card">
+<div class="listrow"><div><div class="listkey" id="canDetectState">准备检测</div><div class="listdesc" id="canDetectSummary">打开页面后自动采样。</div></div><span class="value" id="canDetectConfidence">—</span></div>
+<div class="listrow"><div><div class="listkey">CAN A · CAN_2</div><div class="listdesc" id="canDetectADetail">等待数据</div></div><span class="value" id="canDetectAState">—</span></div>
+<div class="listrow"><div><div class="listkey">CAN B · CAN_1</div><div class="listdesc" id="canDetectBDetail">等待数据</div></div><span class="value" id="canDetectBState">—</span></div>
+<div class="listrow"><div><div class="listkey">错误与过载</div><div class="listdesc" id="canDetectErrorDetail">等待控制器状态</div></div><span class="value" id="canDetectErrorState">—</span></div>
+</section>
+<section class="card"><div class="listrow"><div><div class="listkey">CANH / CANL 极性</div><div class="listdesc">本板不能直接测量线电压或终端电阻。无数据或通信错误时，只能提示疑似 H/L 反接、断线、休眠、接错总线或波特率不匹配，需人工核对 H→H、L→L。</div></div><span class="value">不能直接确认</span></div></section>
+<button class="btn primary full" id="canDetectReset" type="button">重新开始 8 秒检测</button>
+</div></section>
 <section class="panel settingsDetail" id="panelAbout"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">关于</div>
 <section class="card"><div class="listrow"><div><div class="listkey">费用</div><strong>免费</strong></div></div>
 <div class="listrow"><div><div class="listkey">固件版本：</div><strong id="sysFw">—</strong></div></div>
@@ -1410,6 +1399,26 @@ function apPresentation(ds,valid){const n=Number(ds);if(valid&&n===3)return{stat
 function renderApPresentation(ds,valid){const p=apPresentation(ds,valid);document.body.dataset.ap=p.state;$('apMode').textContent=p.title;$('apMode').className='mode';$('apModeLabel').textContent=p.label;$('apModeSub').textContent=p.sub;return p}
 const TURN={0:'IDLE',2:'RIGHT',4:'UP_2',6:'LEFT',7:'LEFT legacy',8:'DOWN_2'};const ALC={0:'DISABLED',1:'NO LANES',2:'SONICS INVALID',3:'TP FOLLOW',4:'EXITING HIGHWAY',5:'VEHICLE SPEED',6:'AVAILABLE LEFT',7:'AVAILABLE RIGHT',8:'AVAILABLE BOTH',9:'IN PROGRESS LEFT',10:'IN PROGRESS RIGHT',11:'WAIT SIDE LEFT',12:'WAIT SIDE RIGHT',13:'WAIT FWD LEFT',14:'WAIT FWD RIGHT',15:'ABORT OBST LEFT',16:'ABORT OBST RIGHT',17:'POOR VIEW',18:'LC HEALTH BAD',19:'BLINKER OFF',20:'ABORT OTHER',21:'SOLID LANE',22:'TTC LEFT',23:'TTC+USS LEFT',24:'TTC RIGHT',25:'TTC+USS RIGHT',26:'LANE TYPE LEFT',27:'LANE TYPE RIGHT',28:'WAIT HANDS ON',29:'TIMEOUT',30:'MISSION INVALID',31:'SNA'};
 async function jget(url){const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error(r.status);ok();return r.json()}async function post(url){const r=await fetch(url,{method:'POST'});if(!r.ok&&!([202].includes(r.status)))throw Error(r.status);ok();return r}async function featurePostJson(url){const r=await fetch(url,{method:'POST'});let body=null;try{body=await r.json()}catch(e){}if(!r.ok)throw new Error(body?.error||('HTTP '+r.status));ok();return body||{}}
+const CAN_DETECT_TEXT={NORMAL:['接线匹配','两路总线特征与当前车型匹配。软件仍不能直接确认 CANH/CANL 极性。'],CHANNELS_SWAPPED_SUSPECTED:['通道可能接反','CAN_2 与 CAN_1 可能接反，请按接线教程核对两组总线。'],CAN_A_MISSING:['CAN A 无数据','CAN_2 未收到有效数据，请检查车辆唤醒、插头及 H→H、L→L。'],CAN_B_MISSING:['CAN B 无数据','CAN_1 未收到有效数据，请检查车辆唤醒、插头及 H→H、L→L。'],NO_TRAFFIC:['两路均无数据','请先唤醒车辆，再检查供电、插头、H/L、终端电阻和所选车型。'],PHYSICAL_ERROR:['总线通信异常','控制器检测到通信错误；可能是 H/L 反接、断线、终端或波特率问题。'],OVERLOAD:['接收数据过载','检测期间出现接收溢出或漏帧，请检查总线负载和连接质量。'],WRONG_OR_MIXED_BUS:['总线角色不匹配','至少一路收到不属于当前位置的车型特征，请核对接线和车型。'],STALE:['车辆数据已停止','曾收到匹配数据，但当前已停止。请保持车辆唤醒后重新检测。'],UNSUPPORTED:['仅检查流量','当前车型或连接方式只能检查有无数据，不能判断两路位置。'],INSUFFICIENT_DATA:['正在采样','保持车辆唤醒，等待收集足够的车型特征。']};
+const canRole=v=>({BODY:'车身',CHASSIS:'底盘',PARTY:'PARTY',VH:'VH'}[v]||v||'—');
+function renderCanDetectBus(prefix,b){
+ const state=!b?.seen?'无数据':!b.online?'已停止':b.unexpectedDistinct>=2&&b.unexpectedHits>=6?'角色不符':b.expectedDistinct>=2&&b.expectedHits>=6?'正常':'识别中';
+ $(prefix+'State').textContent=state;
+ $(prefix+'Detail').textContent='预期 '+canRole(b?.expectedRole)+' · 匹配 '+(b?.expectedHits||0)+' 条/'+(b?.expectedDistinct||0)+' 组 · 异常 '+(b?.unexpectedHits||0)+' 条/'+(b?.unexpectedDistinct||0)+' 组';
+}
+function renderCanDetect(s){
+ if(!s)return;
+ const state=s.state||'INSUFFICIENT_DATA',copy=CAN_DETECT_TEXT[state]||CAN_DETECT_TEXT.INSUFFICIENT_DATA,remain=Math.max(0,Math.ceil(((s.observeRequiredMs||8000)-(s.elapsedMs||0))/1000));
+ $('canDetectState').textContent=copy[0];$('canDetectSummary').textContent=state==='INSUFFICIENT_DATA'&&remain?copy[1]+' 约 '+remain+' 秒。':copy[1];
+ $('canDetectConfidence').textContent=state==='INSUFFICIENT_DATA'?(Math.min(100,Math.round((s.elapsedMs||0)*100/(s.observeRequiredMs||8000)))+'%'):({HIGH:'高置信度',MEDIUM:'中等置信度',LOW:'需人工核对'}[s.confidence]||'—');
+ $('canDetectRowState').textContent=state==='NORMAL'?'正常':state==='INSUFFICIENT_DATA'?'检测中':state==='UNSUPPORTED'?'仅流量':state==='CHANNELS_SWAPPED_SUSPECTED'?'疑似接反':'请检查';
+ renderCanDetectBus('canDetectA',s.canA);renderCanDetectBus('canDetectB',s.canB);
+ const a=s.canA||{},b=s.canB||{},err=(a.busOffDelta||0)+(b.busOffDelta||0),lost=(a.overflowDelta||0)+(b.rxMissedDelta||0)+(b.rxOverrunDelta||0);
+ $('canDetectErrorState').textContent=s.physicalError?'异常':s.overload?'过载':'未发现';
+ $('canDetectErrorDetail').textContent='总线关闭 '+err+' 次 · 接收溢出/漏帧 '+lost+' 次 · CAN B TEC/REC '+(b.txErrorCounter||0)+'/'+(b.rxErrorCounter||0);
+}
+async function fetchCanDetect(){try{renderCanDetect(await jget('/api/topology/check'))}catch(e){$('canDetectState').textContent='检测不可用';$('canDetectSummary').textContent='未能读取板卡诊断状态，请稍后重试。';$('canDetectRowState').textContent='读取失败'}}
+$('canDetectReset').onclick=async()=>{const b=$('canDetectReset');b.disabled=true;b.textContent='正在重新开始…';try{renderCanDetect(await (await post('/api/topology/reset')).json())}catch(e){await fetchCanDetect()}finally{b.disabled=false;b.textContent='重新开始 8 秒检测'}};
 let reconnectWatchSeq=0,wifiDirty=false,blinkTimingDirty=false,blinkTimingSaving=false;const otaJustUpdated=new URLSearchParams(location.search).get('ota')==='1';
 function showReconnectScreen(title,sub,phase='rebooting'){const t=$('profileRebootTitle'),m=$('profileRebootSub'),w=$('profileRebootScreen');if(t)t.textContent=title||"正在重新连接 T-2CAN";if(m)m.textContent=sub||"等待仪表盘接入点…";if(w)w.classList.add('show');otaUiPhase=phase;setConn(true)}
 function forceHomeTop(){showPage('home');window.scrollTo({top:0,behavior:'auto'});requestAnimationFrame(()=>window.scrollTo(0,0));setTimeout(()=>window.scrollTo(0,0),80)}
@@ -2341,7 +2350,7 @@ async function updatePreheat(){
   finally{preheatSaving=false;renderPreheat(preheatSaved)}
 }
 $('preheatToggle').onchange=updatePreheat;$('preheatTargetC').onchange=updatePreheatTarget;
-const pollLast={preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,homeSnap:0,settingsSnap:0,heartbeat:0};
+const pollLast={preheat:0,serviceMode:0,fsdLab:0,driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,canDetect:0,homeSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}
 function pollDue(k,ms,fn,now,force=false){if(force||now-pollLast[k]>=ms){pollLast[k]=now;fn()}}
 function pollTick(force=false){
@@ -2356,6 +2365,7 @@ function pollTick(force=false){
     else if(p==='panelWireless')pollDue('s3',1000,fetchS3,now,force);
     else if(p==='panelDevice'||p==='panelDeviceDiag'||p==='panelPair')pollDue('s3',800,fetchS3,now,force);
     else if(p==='panelOta'||p==='panelAbout')pollDue('sys',2500,fetchSys,now,force);
+    else if(p==='panelCanDetect')pollDue('canDetect',1000,fetchCanDetect,now,force);
     else if(p==='panelServiceModeSettings')pollDue('serviceMode',1500,fetchServiceMode,now,force);
     else if(p==='panelBatteryPreheat')pollDue('preheat',1500,fetchPreheat,now,force);
     else if(p==='panelFsdVisualisation')pollDue('fsdLab',1000,fetchFsdLab,now,force);
