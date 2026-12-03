@@ -1,4 +1,4 @@
-// T2CAN Universal v3.30.0 - Model 3/Y / Model YL firmware
+// T2CAN Universal v3.30.0 firmware
 
 #include <Arduino.h>
 #include <WiFi.h>
@@ -159,6 +159,9 @@ void setup() {
         vehicleProfileNvsError = true;
         vehicleProfileSetupMode = true;
         T2CAN_SERIAL_PRINTLN("Vehicle profile read failed -> SAFE SETUP MODE, preserving NVS");
+      } else if (storedProfile == VEHICLE_MODEL_YL) {
+        vehicleProfileSetupMode = true;
+        T2CAN_SERIAL_PRINTLN("Retired vehicle profile -> SAFE SETUP MODE, preserving NVS");
       } else if (!vehicleProfileValid(storedProfile)) {
         if (!universalInitialized) {
           T2CAN_SERIAL_PRINTLN("Universal first boot: erasing previous NVS configuration...");

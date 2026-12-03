@@ -11,6 +11,8 @@
 GPIO 保存失败不改变输出，并拒绝越界、取模后的引脚和非法布尔参数。GPIO 保留 API 入口，当前没有单独图形控制区。
 重置设置及保留 BLE 重置覆盖新增模块的 NVS 命名空间。
 
+Model Y L 已停止支持。设备网页仅提供 Model 3 和 Model Y 的老款及焕新款。升级时如检测到旧的 Model Y L 配置，设备会保留原有设置并停在车型配置页面，等待重新确认车型。
+
 ## 网页构建
 
 正式输入为 dashboard_source.html、tools/features.js 与 tools/extension-controls.js。
