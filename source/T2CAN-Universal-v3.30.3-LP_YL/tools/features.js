@@ -1,8 +1,8 @@
-// TOOLS_FEATURES v7：纯开关用 toggle，选择型用选择框（无独立开关）
-// 功能页只展示高频入口；其余功能保留在设置页、诊断页和固件内核中。
+// TOOLS_FEATURES v8：默认仅展示售后范围内的常用入口；确认风险后才展示高级实验功能。
 const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
+const TOOLS_BASIC_FEATURE_IDS=['tnag','tblink','ttlssc','tcountry'];
 const TOOLS_FEATURES=[
- {g:'常用功能',id:'tnag',name:'方向盘提醒辅助',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
+ {g:'常用功能',id:'tnag',name:'AP 免打扰',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},
  {g:'提示与识别',id:'tisa',name:'超速提示抑制（ISA）',desc:'减少 AP 期间的超速警告音',get:'/api/isa-suppression/config',key:'enabled',
@@ -19,10 +19,10 @@ const TOOLS_FEATURES=[
  {g:'车辆控制',id:'thb',name:'远光脉冲',desc:'仅老款 Model 3/Y 拨杆车型、BODY + CHASSIS',get:'/api/hbstrobe/stats',key:'enabled',
   setUrl:v=>'/api/hbstrobe/update?enabled='+(v?1:0),
   detail:'仅支持老款 Model 3/Y 拨杆车型的远光请求，灯光效果需台架验证。'},
- {g:'常用功能',id:'ttlssc',name:'红绿灯和停止标志启停',desc:'辅助驾驶时请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
+ {g:'常用功能',id:'ttlssc',name:'红绿灯启停',desc:'辅助驾驶时请求交通信号灯与停止标志控制',get:'/api/summon/stats',key:'tlssc',
   setUrl:v=>v?'/api/summon/tlssc-enable':'/api/summon/tlssc-disable',
   detail:'请求交通信号灯与停止标志控制，是否停车、起步或需确认以车辆为准。'},
- {g:'驾驶辅助',id:'tblink',name:'自动打转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
+ {g:'常用功能',id:'tblink',name:'自动转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
   setUrl:v=>v?'/api/blinkA/enable':'/api/blinkA/disable',
   detail:'NOA 变道时请求打灯。免确认变道开启时暂停，关闭后自动恢复。'},
  {g:'驾驶辅助',id:'tulc',name:'免确认变道',desc:'选择生效时机即开启；选「关闭」停止',get:'/api/ulc/stats',key:'stalkConfirmEnabled',valueKey:'stalkConfirmTimingMode',
@@ -55,7 +55,7 @@ const TOOLS_FEATURES=[
   options:[['0','底盘 CAN B'],['1','车身 CAN A']],
   setUrl:(v,pv)=>'/api/vision-control/update?disabled='+(v?1:0)+'&bus='+(pv||'0'),
   detail:'选择总线以请求关闭视觉限速识别，选「关闭」恢复。'},
- {g:'召唤设置',id:'tcountry',name:'召唤地区模式',desc:'切换其他国家可启用 +85 米召唤距离，地图模式在设置页单独调整',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
+ {g:'常用功能',id:'tcountry',name:'召唤地区',desc:'切换其他国家可启用 +85 米召唤距离',get:'/api/country/stats',key:'countryMode',valueKey:'countryMode',
   options:[['1','美国 · +85 米'],['2','韩国 · +85 米'],['3','新西兰 · +85 米']],offLabel:'原厂',
   setUrl:(v,pv)=>'/api/country/update?countryMode='+(v?pv:'0'),
   detail:'选择美国、韩国或新西兰后启用 +85 米召唤距离。地图区域需在设置页单独调整，实际召唤能力以车辆为准。'},

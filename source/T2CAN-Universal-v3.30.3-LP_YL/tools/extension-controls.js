@@ -23,6 +23,7 @@ async function checkDisclaimer(){
 }
 // FEATURE_DEFINITIONS
 const paramVals={};
+const visibleToolsFeatures=()=>window.__t2AdvancedUnlocked===true?TOOLS_FEATURES:TOOLS_FEATURES.filter(f=>TOOLS_BASIC_FEATURE_IDS.includes(f.id));
 function featureSupported(f,s,cap){
  if(s.supported===false)return false;
  if(['talc','tr79a'].includes(f.id)&&!cap.lab)return false;
@@ -48,8 +49,9 @@ function controlHtml(f){
 function renderToolsGroups(){
  const holder=$id('toolsGroups');if(!holder)return;
  const liveTemperature='<div class="toolTemp"><span>当前电池温度</span><strong id="temp_tpreheat">等待车辆数据</strong></div>';
- holder.innerHTML=['常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置'].map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+TOOLS_FEATURES.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
- TOOLS_FEATURES.forEach(f=>{
+ const features=visibleToolsFeatures(),groups=['常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置','联动类','扩展功能'].filter(g=>features.some(f=>f.g===g));
+ holder.innerHTML=groups.map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+features.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
+ features.forEach(f=>{
   const el=$id(f.options?'sel_'+f.id:f.id);if(el)el.onchange=()=>saveFeature(f,el);
   const row=$id('row_'+f.id);if(row)row.onclick=e=>{if(e.target.closest('.toggle,select'))return;const dt=$id('detail_'+f.id);if(dt)row.classList.toggle('open',dt.classList.toggle('show'))};
  });
@@ -92,14 +94,14 @@ async function refreshTools(force=false){
  const seq=++epoch;
  refreshing=true;
  try{
-  const routes=[...new Set(['/api/features/status','/api/profile/status',...TOOLS_FEATURES.map(f=>f.get)])];
+  const features=visibleToolsFeatures(),routes=[...new Set(['/api/features/status','/api/profile/status',...features.map(f=>f.get)])];
   const read=new Map(await Promise.all(routes.map(async route=>[route,await jget(route)])));
   if(seq!==epoch)return;
   const cap=read.get('/api/features/status'),ulc=read.get('/api/ulc/stats');
   profile=read.get('/api/profile/status')||{};
   if(cap&&typeof cap.s3xy==='boolean'&&cap.s3xy!==s3xyEnabled)window.__t2ApplyFeatures?.(cap);
   const noConfirm=ulc?.stalkConfirmSupported&&ulc?.stalkConfirmEnabled;
-  TOOLS_FEATURES.forEach(f=>applyRowState(f,read.get(f.get),cap,noConfirm));
+  features.forEach(f=>applyRowState(f,read.get(f.get),cap,noConfirm));
   notice(toolsMessage||(!cap||profile.setupMode!==false?'部分状态读取失败，请检查连接。':''));
   return read;
  }finally{if(seq===epoch)refreshing=false}
@@ -132,6 +134,7 @@ if($id('homeTlsscRestore'))$id('homeTlsscRestore').onchange=e=>{
 if($id('extensionFactoryResetBtn'))$id('extensionFactoryResetBtn').onclick=()=>modal('factoryWarningModal',true);
 if($id('disclaimerAgreeBtn'))$id('disclaimerAgreeBtn').onclick=async()=>{const res=await jpost('/api/disclaimer/agree');if(res.ok)modal('disclaimerModal',false);else{const el=$id('disclaimerSaveStatus');if(el)el.textContent='保存失败，请检查连接后重试'}};
 renderToolsGroups();
+window.__t2RefreshToolsAccess=()=>{toolsMessage='';++epoch;renderToolsGroups();if(currentPage==='tools')refreshTools(true)};
 const orig=window.showPage;
 window.showPage=function(name){orig(name);if(name==='tools'){toolsMessage='';refreshTools()}if(name==='home'){refreshHomeTlssc();checkDisclaimer()}};
 const qp=new URLSearchParams(location.search),page=qp.get('p');
