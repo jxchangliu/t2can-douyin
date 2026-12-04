@@ -1,6 +1,6 @@
 // TOOLS_FEATURES v8：默认仅展示售后范围内的常用入口；确认风险后才展示高级实验功能。
 const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
-const TOOLS_BASIC_FEATURE_IDS=['tnag','tblink','ttlssc','tcountry'];
+const TOOLS_BASIC_FEATURE_IDS=['tnag','tblink','tulc','ttlssc','tcountry'];
 const TOOLS_FEATURES=[
  {g:'常用功能',id:'tnag',name:'AP 免打扰',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
@@ -25,10 +25,9 @@ const TOOLS_FEATURES=[
  {g:'常用功能',id:'tblink',name:'自动转向灯',desc:'NOA 自动变道时，自动帮你打转向灯',get:'/api/blinkA/stats',key:'enabled',
   setUrl:v=>v?'/api/blinkA/enable':'/api/blinkA/disable',
   detail:'NOA 变道时请求打灯。免确认变道开启时暂停，关闭后自动恢复。'},
- {g:'驾驶辅助',id:'tulc',name:'免确认变道',desc:'选择生效时机即开启；选「关闭」停止',get:'/api/ulc/stats',key:'stalkConfirmEnabled',valueKey:'stalkConfirmTimingMode',
-  options:[['0','仅 AP 运行中'],['1','AP 前及运行中']],
-  setUrl:(v,pv)=>'/api/ulc/update?confirm='+(v?1:0)+'&timing='+(pv||'0'),
-  detail:'选择免确认的生效时机。启用时暂停自动打转向灯。'},
+ {g:'驾驶辅助',id:'tulc',name:'免确认变道',desc:'仅在 AP / NOA 运行时免打灯确认',get:'/api/ulc/stats',key:'stalkConfirmEnabled',
+  setUrl:v=>'/api/ulc/update?confirm='+(v?1:0)+'&timing=0',
+  detail:'开启后仅在 AP / NOA 运行期间取消打灯确认；退出辅助驾驶后恢复原厂。启用时自动转向灯暂停。'},
  {g:'驾驶辅助',id:'talc',name:'打灯自动变道（实验）',desc:'选择执行总线即开启；选「关闭」停止',get:'/api/lab/auto-lane-change/stats',key:'autoLaneChangeEnabled',valueKey:'autoLaneChangeTargetBus',
   options:[['1','CAN A'],['2','CAN B'],['3','两者']],
   setUrl:(v,pv)=>'/api/lab/auto-lane-change/update?enabled='+(v?1:0)+'&bus='+(pv||'1'),

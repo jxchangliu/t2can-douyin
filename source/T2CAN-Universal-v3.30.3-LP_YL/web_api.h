@@ -458,13 +458,24 @@ static String summonStatsToJson() {
   TlsscReplayStatePure replay = {};
   tlsscReplaySnapshot(replay);
   jw.boolean("tlsscNoReboot", tlsscNoRebootEnabled);
+  jw.boolean("tlsscNoRebootReady", tlsscReplayCacheValid);
   jw.boolean("tlsscReplayBootEligible", tlsscReplayBootEligible);
   jw.string("tlsscReplayState", tlsscReplayStateNamePure(replay.state));
   jw.boolean("tlsscReplayOwned",
              replay.state == (uint8_t)TLSSC_REPLAY_ACTIVE_PURE ||
              replay.state == (uint8_t)TLSSC_REPLAY_YIELD_PURE);
   jw.u32("tlsscReplayFrames", (uint32_t)(replay.frames));
+  jw.u32("tlsscReplayMaxFrames", (uint32_t)TLSSC_REPLAY_MAX_FRAMES_PURE);
+  jw.u32("tlsscReplayIntervalMs", tlsscReplayIntervalPure(replay.frames));
   jw.u32("tlsscReplayYields", (uint32_t)(replay.yields));
+  jw.u32("tlsscReplayCycleFrames", (uint32_t)(replay.cycleFrames));
+  jw.u32("tlsscReplayCycleMaxFrames",
+         (uint32_t)TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE);
+  jw.u32("tlsscReplayRenews", (uint32_t)(replay.renews));
+  jw.u32("tlsscReplayWakes", (uint32_t)(replay.wakes));
+  jw.u32("tlsscReplayStockRx", tlsscReplayStockRx);
+  jw.u32("tlsscReplayEchoStale", tlsscReplayEchoStale);
+  jw.boolean("tlsscReplayLastEchoOk", tlsscReplayLastEchoOk);
   jw.u32("tlsscReplayTxOk", tlsscReplayTxOk);
   jw.u32("tlsscReplayTxFail", tlsscReplayTxFail);
   jw.string("tlsscReplayStop", tlsscReplayStopNamePure(replay.stopReason));
@@ -2954,7 +2965,7 @@ static String vehicleProfileStatusJson() {
 static String v3FeaturePolicyJson() {
   const bool doorCancelReported = (activeProfileBodyControlsSupported() || activeProfileUsesYlTopology()) && doorOpenCancelEnabled;
   String j;
-  j.reserve(390);
+  j.reserve(470);
   JsonWriterArduino jw(j);
   jw.boolean("ok", true);
   jw.boolean("lab", labMenuEnabled);
@@ -2965,6 +2976,9 @@ static String v3FeaturePolicyJson() {
   jw.boolean("tlsscRestore", tlsscRestoreEnabled);
   jw.boolean("tlsscRestoreSupported", activeProfileTlsscRestoreSupported());
   jw.boolean("tlsscNoReboot", tlsscNoRebootEnabled);
+  jw.boolean("tlsscNoRebootReady", tlsscReplayCacheValid);
+  jw.boolean("tlsscNoRebootPending",
+             tlsscNoRebootEnabled && !tlsscReplayCacheValid);
   jw.boolean("tlsscNoRebootSupported", activeProfileTlsscRestoreSupported());
   jw.boolean("bannedSupported", activeProfileBannedCarSupported());
   jw.boolean("s3xy", s3xyBluetoothMasterIsEnabled());
@@ -3759,9 +3773,9 @@ static void httpNagUpdate() {
   if (server.hasArg("torqueRightScrollIntervalSeconds")) {
     uint16_t value;
     if (!httpDecimalU16InRange(
-            server.arg("torqueRightScrollIntervalSeconds"), 1u, 600u,
+            server.arg("torqueRightScrollIntervalSeconds"), 15u, 600u,
             value)) {
-      server.send(400, "application/json", "{\"ok\":false,\"error\":\"torqueRightScrollIntervalSeconds must be 1..600\"}");
+      server.send(400, "application/json", "{\"ok\":false,\"error\":\"torqueRightScrollIntervalSeconds must be 15..600\"}");
       return;
     }
     torqueRightScrollInterval = value;
@@ -3786,9 +3800,9 @@ static void httpNagUpdate() {
   if (server.hasArg("tsl9RightPeriodicIntervalSeconds")) {
     uint16_t value;
     if (!httpDecimalU16InRange(
-            server.arg("tsl9RightPeriodicIntervalSeconds"), 1u, 600u,
+            server.arg("tsl9RightPeriodicIntervalSeconds"), 15u, 600u,
             value)) {
-      server.send(400, "application/json", "{\"ok\":false,\"error\":\"tsl9RightPeriodicIntervalSeconds must be 1..600\"}");
+      server.send(400, "application/json", "{\"ok\":false,\"error\":\"tsl9RightPeriodicIntervalSeconds must be 15..600\"}");
       return;
     }
     tsl9RightPeriodicInterval = value;
@@ -3869,6 +3883,12 @@ static void httpNagUpdate() {
     }
     nc.torqueCount = n;
   }
+  // Internal-road test policy: retire left-volume injection and independent
+  // periodic disable. The main AP no-disturb switch owns the whole right-speed
+  // up/down pair, with the interval acting as its timing reference.
+  nc.tsl9InputMode = TSL9_INPUT_MODE_RIGHT_SPEED_PURE;
+  torqueRightScrollPattern = NAG_RIGHT_SCROLL_PATTERN_PAIR;
+  tsl9RightPeriodicEnabled = true;
   nagCfgClampAll(nc);
   const bool tsl9TransportChanged =
       previous.enabled != nc.enabled ||

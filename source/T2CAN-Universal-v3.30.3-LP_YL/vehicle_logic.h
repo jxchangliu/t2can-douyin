@@ -399,7 +399,10 @@ static volatile uint16_t nagTorqueRightScrollIntervalSeconds =
     AP_RIGHT_SCROLL_DEFAULT_INTERVAL_S_PURE;
 static volatile uint8_t nagTorqueRightScrollPattern =
     NAG_RIGHT_SCROLL_PATTERN_DEFAULT;
-static volatile bool nagTsl9RightPeriodicEnabled = false;
+// TSL9 test mode always uses periodic right-speed pairs. The main AP no-disturb
+// switch remains the single on/off control; this legacy flag is kept only for
+// storage/API compatibility and is normalized to true on every load/save.
+static volatile bool nagTsl9RightPeriodicEnabled = true;
 static volatile uint16_t nagTsl9RightPeriodicIntervalSeconds =
     AP_RIGHT_SCROLL_DEFAULT_INTERVAL_S_PURE;
 
@@ -2582,7 +2585,7 @@ static void tsl9InputObserveRoute(const Frame &incoming, Frame &cached,
   valid = true;
   lastMs = now;
   tsl9InputMux1Rx++;
-  tsl9InputScheduler.observeManualTicks(left, right, now);
+  tsl9InputScheduler.observeManualTicks(left, right, now, esp_random());
   portEXIT_CRITICAL(&tsl9InputMux);
 }
 
@@ -2634,15 +2637,11 @@ static Tsl9InputInputsPure tsl9InputInputsSnapshot(uint32_t now,
   portEXIT_CRITICAL(&nagCfgMux);
 
   bool torqueRightEnabled;
-  bool tsl9RightPeriodicEnabled;
   uint16_t torqueInterval;
   uint16_t tsl9Interval;
-  uint8_t torquePattern;
   portENTER_CRITICAL(&nagRightScrollMux);
   torqueRightEnabled = nagTorqueRightScrollEnabled;
   torqueInterval = nagTorqueRightScrollIntervalSeconds;
-  torquePattern = nagRightScrollPatternSanitize(nagTorqueRightScrollPattern);
-  tsl9RightPeriodicEnabled = nagTsl9RightPeriodicEnabled;
   tsl9Interval = nagTsl9RightPeriodicIntervalSeconds;
   portEXIT_CRITICAL(&nagRightScrollMux);
 
@@ -2658,22 +2657,19 @@ static Tsl9InputInputsPure tsl9InputInputsSnapshot(uint32_t now,
   in.txAllowed = !canTxAdministrativeHold &&
       (onBodyCanA ? mcpReady : twaiReady);
   in.mode = torqueSelected ? TSL9_INPUT_MODE_RIGHT_SPEED_PURE : tsl9Mode;
-  in.randomValue = 0u;
+  in.randomValue = esp_random();
   in.periodicIntervalSeconds = torqueSelected
       ? torqueInterval
-      : (tsl9Selected && tsl9Mode == TSL9_INPUT_MODE_RIGHT_SPEED_PURE &&
-                 tsl9RightPeriodicEnabled
-             ? tsl9Interval : 0u);
-  in.sequencePattern = torqueSelected
-      ? (torquePattern == NAG_RIGHT_SCROLL_PATTERN_PAIR
-             ? TSL9_INPUT_PATTERN_PAIR_PURE
-             : TSL9_INPUT_PATTERN_FOUR_STEP_PURE)
-      : TSL9_INPUT_PATTERN_FOUR_STEP_PURE;
+      : (tsl9Selected ? tsl9Interval : 0u);
+  // A complete up/down pair has zero intended net speed change. Normal stock
+  // frames provide the release between the two injected steps.
+  in.sequencePattern = TSL9_INPUT_PATTERN_PAIR_PURE;
   if (activeProfileIsModelS2017() && tsl9Selected) {
-    in.sequencePattern = TSL9_INPUT_PATTERN_PAIR_PURE;
     in.txAllowed = !canTxAdministrativeHold && (mcpReady || twaiReady);
   }
-  in.warningEdgeOnly = torqueSelected;
+  // One pair on a warning edge, then return to the randomized periodic timer;
+  // never repeat every 2-3 seconds while the same warning remains visible.
+  in.warningEdgeOnly = true;
   return in;
 }
 
@@ -4106,7 +4102,7 @@ static bool injectUlcSnooze3fdMux1(const twai_message_t &src) {
 }
 
 // ── TLSSC no-reboot replay ──
-// Retransmits the last patched 0x331 payload for a bounded window after boot so
+// Retransmits the last patched 0x331 payload on every genuine vehicle wake so
 // the head unit sees the restore before it starts transmitting its own frame.
 // The cache lives beside the feature flags in the "features" namespace: a
 // settings reset clears that namespace, which is the intended invalidation.
@@ -4117,15 +4113,22 @@ static constexpr const char *TLSSC_REPLAY_FLAG_KEY = "tl331en";
 static portMUX_TYPE tlsscReplayMux = portMUX_INITIALIZER_UNLOCKED;
 static TlsscReplayStatePure tlsscReplayState = {};
 static uint8_t tlsscReplayCacheRaw[TLSSC_REPLAY_CACHE_BYTES_PURE] = {};
-// A cache written during this power cycle is for the NEXT boot. Replay is only
-// ever armed from a cache loaded during startup, so a freshly learned 0x331
-// payload is never replayed in the same session that observed it.
+// A cache written during this power cycle is used by the next genuine wake
+// lease. A live stock frame remains owned by the read-modify-echo path.
 static volatile bool tlsscReplayBootEligible = false;
+static volatile bool tlsscReplayCacheValid = false;
 static uint8_t tlsscReplayCachePendingRaw[TLSSC_REPLAY_CACHE_BYTES_PURE] = {};
 static bool tlsscReplayCachePending = false;
 static bool tlsscReplayCacheWriteAttempted = false;
 static volatile uint32_t tlsscReplayTxOk = 0;
 static volatile uint32_t tlsscReplayTxFail = 0;
+static volatile uint32_t tlsscReplayStockRx = 0;
+static volatile uint32_t tlsscReplayEchoStale = 0;
+static volatile bool tlsscReplayLastEchoOk = false;
+static uint32_t tlsscReplayLastStockMs = 0;
+static bool tlsscReplayWakePending = false;
+static bool tlsscReplayRenewPending = false;
+static uint32_t tlsscReplayWakeCountSeen = 0;
 
 static bool tlsscReplayCacheLoad() {
   uint8_t raw[TLSSC_REPLAY_CACHE_BYTES_PURE] = {};
@@ -4136,6 +4139,7 @@ static bool tlsscReplayCacheLoad() {
   uint8_t bus = 0, dlc = 0, data[8] = {};
   if (!tlsscReplayCacheUnpackPure(raw, bus, data, dlc)) return false;
   memcpy(tlsscReplayCacheRaw, raw, sizeof(raw));
+  tlsscReplayCacheValid = true;
   return true;
 }
 
@@ -4153,12 +4157,17 @@ static void tlsscReplayCacheRemember(uint8_t bus, const uint8_t *data, uint8_t d
     return;
   }
   memcpy(tlsscReplayCachePendingRaw, raw, sizeof(raw));
+  memcpy(tlsscReplayCacheRaw, raw, sizeof(raw));
+  tlsscReplayCacheValid = true;
   tlsscReplayCachePending = true;
 }
 
 // Runs from the CAN task's service section, never from the RX drain.
 static void tlsscReplayCacheFlush() {
   if (!tlsscReplayCachePending) return;
+  // Learn while EAP is off, but only persist after the user enables EAP. This
+  // gives the next wake a real template without writing flash for unused cars.
+  if (!tlsscNoRebootEnabled || !tlsscRestoreEnabled) return;
   tlsscReplayCachePending = false;
   tlsscReplayCacheWriteAttempted = true;
   if (nvsCheckedWriteBlob(TLSSC_REPLAY_NVS_NAMESPACE, TLSSC_REPLAY_CACHE_KEY,
@@ -4184,6 +4193,11 @@ static bool tlsscReplayGateOpen() {
 static void tlsscReplayReset() {
   portENTER_CRITICAL(&tlsscReplayMux);
   tlsscReplayStateResetPure(tlsscReplayState);
+  tlsscReplayWakePending = false;
+  tlsscReplayRenewPending = false;
+  tlsscReplayWakeCountSeen = canRecoveryWakeCount;
+  tlsscReplayLastStockMs = 0;
+  tlsscReplayLastEchoOk = false;
   portEXIT_CRITICAL(&tlsscReplayMux);
 }
 
@@ -4194,12 +4208,40 @@ static void tlsscReplaySnapshot(TlsscReplayStatePure &out) {
   portEXIT_CRITICAL(&tlsscReplayMux);
 }
 
-// A stock 0x331 means the head unit owns the frame right now, so replay yields
-// for 2 s. It resumes once the head unit goes quiet, while the 60 s window and
-// the 600-frame budget still allow it.
-static void tlsscReplayNotifyStockSeen(uint32_t now) {
+// Called from the target CAN receive task before changing lastCanXFrameMs. A
+// true vehicle sleep/wake gap starts a fresh sparse lease even if T-2CAN itself
+// stayed powered while the car slept.
+static void tlsscReplayObserveTargetBusFrame(uint32_t previousFrameMs,
+                                             uint32_t now) {
+  // previous==0 is the first frame after MCU boot, not proof that the vehicle
+  // has completed a sleep/wake cycle. A durable cache uses BootEligible for
+  // that case; a newly learned cache waits for a later genuine wake.
+  if (!tlsscReplayWakeGapPure(previousFrameMs, now)) return;
   portENTER_CRITICAL(&tlsscReplayMux);
-  tlsscReplayYieldPure(tlsscReplayState, now);
+  tlsscReplayWakePending = true;
+  portEXIT_CRITICAL(&tlsscReplayMux);
+}
+
+static bool tlsscReplayStockFrameFresh(uint32_t now, uint32_t receivedMs) {
+  if (tlsscReplayFrameFreshPure(now, receivedMs)) return true;
+  portENTER_CRITICAL(&tlsscReplayMux);
+  tlsscReplayEchoStale++;
+  portEXIT_CRITICAL(&tlsscReplayMux);
+  return false;
+}
+
+// A fresh stock 0x331 yields replay only after the read-modify echo really
+// reached the bus. If stock returns after a gap, reopen a lease: that is direct
+// evidence of a new head-unit startup, not a timer guess.
+static void tlsscReplayNotifyStockSeen(uint32_t now, bool echoOk) {
+  portENTER_CRITICAL(&tlsscReplayMux);
+  const uint32_t previous = tlsscReplayLastStockMs;
+  tlsscReplayLastStockMs = now ? now : 1u;
+  tlsscReplayStockRx++;
+  tlsscReplayLastEchoOk = echoOk;
+  if (tlsscReplayStockRenewPure(previous, now))
+    tlsscReplayRenewPending = true;
+  if (echoOk) tlsscReplayYieldPure(tlsscReplayState, now);
   portEXIT_CRITICAL(&tlsscReplayMux);
 }
 
@@ -4212,12 +4254,14 @@ static void tlsscReplayTick(uint32_t now) {
   tlsscReplayCacheFlush();
 
   // Passive USB logging is receive-only. `canTxAdministrativeHold` already
-  // blocks the send, but without this the window would burn 600 failed
+  // blocks the send, but without this the window would burn its frame budget
   // attempts that could never have reached the bus.
   if (canUsbTxHeld()) return;
 
   const bool ylTopology = activeProfileUsesYlTopology();
   const uint8_t targetBus = tlsscReplayBusForTopologyPure(ylTopology);
+  const uint32_t targetFrameMs = ylTopology ? lastCanAFrameMs : lastCanBFrameMs;
+  const uint32_t recoveryWakeCount = canRecoveryWakeCount;
 
   bool attempt = false;
   uint8_t dlc = 0;
@@ -4225,25 +4269,54 @@ static void tlsscReplayTick(uint32_t now) {
 
   portENTER_CRITICAL(&tlsscReplayMux);
 
+  if (recoveryWakeCount != tlsscReplayWakeCountSeen) {
+    const bool advanced = tlsscReplayCounterAdvancedPure(
+        tlsscReplayWakeCountSeen, recoveryWakeCount);
+    tlsscReplayWakeCountSeen = recoveryWakeCount;
+    if (advanced) tlsscReplayWakePending = true;
+  }
+
   if (!tlsscReplayGateOpen()) {
     tlsscReplayStopPure(tlsscReplayState, TLSSC_REPLAY_STOP_DISABLED_PURE);
   } else {
-    if (tlsscReplayState.state == TLSSC_REPLAY_IDLE_PURE && tlsscReplayBootEligible) {
+    const bool startWake = tlsscReplayWakePending ||
+        (tlsscReplayState.state == TLSSC_REPLAY_IDLE_PURE && tlsscReplayBootEligible);
+    const bool renewLease = !startWake && tlsscReplayRenewPending;
+    if (startWake || renewLease) {
       uint8_t cacheBus = 0, cacheDlc = 0, cacheData[8] = {};
       if (!tlsscReplayCacheUnpackPure(tlsscReplayCacheRaw, cacheBus, cacheData,
                                       cacheDlc)) {
-        tlsscReplayState.stopReason = TLSSC_REPLAY_STOP_NO_CACHE_PURE;
+        tlsscReplayFailPure(tlsscReplayState,
+                            TLSSC_REPLAY_STOP_NO_CACHE_PURE);
       } else if (cacheBus != targetBus) {
         // Cached frame belongs to the other bus (profile change): never replay it.
-        tlsscReplayState.stopReason = TLSSC_REPLAY_STOP_BUS_MISMATCH_PURE;
+        tlsscReplayFailPure(tlsscReplayState,
+                            TLSSC_REPLAY_STOP_BUS_MISMATCH_PURE);
       } else {
-        (void)tlsscReplayArmPure(tlsscReplayState, targetBus, cacheData, cacheDlc, now);
+        const bool started = startWake
+            ? tlsscReplayArmPure(tlsscReplayState, targetBus, cacheData, cacheDlc, now)
+            : tlsscReplayRenewPure(tlsscReplayState, targetBus, cacheData, cacheDlc, now);
+        if (!started) {
+          tlsscReplayFailPure(
+              tlsscReplayState,
+              tlsscReplayState.cycleFrames >= TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE
+                  ? (uint8_t)TLSSC_REPLAY_STOP_CYCLE_BUDGET_PURE
+                  : (uint8_t)TLSSC_REPLAY_STOP_CYCLE_WINDOW_PURE);
+        }
       }
+      tlsscReplayWakePending = false;
+      tlsscReplayRenewPending = false;
     }
     if (tlsscReplayState.state == TLSSC_REPLAY_ARMED_PURE) {
-      const uint32_t busFrameMs = ylTopology ? lastCanAFrameMs : lastCanBFrameMs;
-      if (busFrameMs != 0u) tlsscReplayBusFramePure(tlsscReplayState, now);
+      if (targetFrameMs != 0u) tlsscReplayBusFramePure(tlsscReplayState, now);
     }
+    // A lease may have been renewed by the same stock frame whose patched echo
+    // just succeeded. Preserve the yield after renewal instead of sending a
+    // redundant cached frame on that same service pass.
+    if (tlsscReplayLastEchoOk && tlsscReplayLastStockMs != 0u &&
+        (uint32_t)(now - tlsscReplayLastStockMs) <
+            TLSSC_REPLAY_STOCK_YIELD_MS_PURE)
+      tlsscReplayYieldPure(tlsscReplayState, tlsscReplayLastStockMs);
     if (tlsscReplayTickPure(tlsscReplayState, now)) {
       attempt = true;
       dlc = tlsscReplayState.dlc;
@@ -4289,15 +4362,15 @@ static void tlsscReplayTick(uint32_t now) {
 
 // ── TLSSC Restore : 0x331, CAN A on Model YL / S/X, CAN B on Standard 3/Y ──
 // Preserve byte0 bits7..6 and force its low six bits to 0x1B.
-static void doInjectTlsscRestore(const twai_message_t &src) {
-    if (!activeProfileTlsscRestoreSupported()) return;
-    if (!tlsscRestoreEnabled) return;
-    if (src.extd || src.rtr || src.data_length_code < 1) return;
+// Returns true only when the target value was already present or the patched
+// echo was actually accepted by the physical transport.
+static bool doInjectTlsscRestore(const twai_message_t &src) {
+    if (!activeProfileTlsscRestoreSupported()) return false;
+    if (src.extd || src.rtr || src.data_length_code < 1) return false;
 
     const uint8_t patched0 = (uint8_t)((src.data[0] & 0xC0U) | 0x1BU);
-    if (patched0 == src.data[0]) return;
-    // Remember what this power cycle transmitted so the next boot can replay it
-    // before the head unit starts sending its own 0x331.
+    // Learn a real template even while EAP is off. Persistence remains gated by
+    // the linked EAP/no-reboot flags in tlsscReplayCacheFlush().
     uint8_t patched[8] = {};
     memcpy(patched, src.data, src.data_length_code);
     patched[0] = patched0;
@@ -4305,8 +4378,10 @@ static void doInjectTlsscRestore(const twai_message_t &src) {
         activeProfileUsesYlTopology() ? (uint8_t)TLSSC_REPLAY_BUS_CAN_A_PURE
                                       : (uint8_t)TLSSC_REPLAY_BUS_CAN_B_PURE,
         patched, src.data_length_code);
+    if (!tlsscRestoreEnabled) return false;
+    if (patched0 == src.data[0]) return true;
     if (activeProfileUsesYlTopology()) {
-      if (!mcpReady) return;
+      if (!mcpReady) return false;
       struct can_frame out = {};
       out.can_id = 0x331u;
       out.can_dlc = src.data_length_code;
@@ -4319,15 +4394,15 @@ static void doInjectTlsscRestore(const twai_message_t &src) {
         if (mcpErr == MCP2515::ERROR_OK) { mcpTxOk++; mcpTxFailConsecutive = 0; }
         else { mcpTxFail++; if (mcpTxFailConsecutive < 255u) mcpTxFailConsecutive++; }
       }
-      return;
+      return attempted && mcpErr == MCP2515::ERROR_OK;
     }
-    if (!twaiNonSummonAdmissionOpen()) return;
+    if (!twaiNonSummonAdmissionOpen()) return false;
 
     twai_message_t out = src;
     out.flags = 0;
     out.data[0] = patched0;
     const uint32_t txEpoch = canTxEpochSnapshot();
-    (void)canTxTwaiTransmit(&out, txEpoch);
+    return canTxTwaiTransmit(&out, txEpoch) == ESP_OK;
 }
 
 // ── TLSSC green-light experiment : 0x25D APP_trafficControl / Party CAN ──
@@ -5080,7 +5155,7 @@ static void featureCfgRuntimeRestore(const FeatureCfgSnapshot &value) {
   nagTorqueRightScrollEnabled = value.rightScroll;
   nagTorqueRightScrollIntervalSeconds = value.rightInterval;
   nagTorqueRightScrollPattern = value.rightPattern;
-  nagTsl9RightPeriodicEnabled = value.tsl9Periodic;
+  nagTsl9RightPeriodicEnabled = true;
   nagTsl9RightPeriodicIntervalSeconds = apRightScrollIntervalSanitizePure(value.tsl9Interval);
   portEXIT_CRITICAL(&nagRightScrollMux);
 }
@@ -5118,7 +5193,7 @@ static NagScrollStoredSnapshot nagScrollRuntimeSnapshot() {
   portENTER_CRITICAL(&nagRightScrollMux);
   const NagScrollStoredSnapshot value = {nagTorqueRightScrollEnabled,
       nagTorqueRightScrollIntervalSeconds, nagTorqueRightScrollPattern,
-      nagTsl9RightPeriodicEnabled, nagTsl9RightPeriodicIntervalSeconds};
+      true, nagTsl9RightPeriodicIntervalSeconds};
   portEXIT_CRITICAL(&nagRightScrollMux);
   return value;
 }
@@ -5127,7 +5202,7 @@ static void nagScrollRuntimeRestore(const NagScrollStoredSnapshot &value) {
   nagTorqueRightScrollEnabled = value.torqueEnabled;
   nagTorqueRightScrollIntervalSeconds = apRightScrollIntervalSanitizePure(value.torqueInterval);
   nagTorqueRightScrollPattern = nagRightScrollPatternSanitize(value.torquePattern);
-  nagTsl9RightPeriodicEnabled = value.tsl9Enabled;
+  nagTsl9RightPeriodicEnabled = true;
   nagTsl9RightPeriodicIntervalSeconds = apRightScrollIntervalSanitizePure(value.tsl9Interval);
   portEXIT_CRITICAL(&nagRightScrollMux);
 }
@@ -5516,7 +5591,7 @@ static void featureCfgLoad() {
         apRightScrollIntervalSanitizePure(persistedRightScrollInterval);
     nagTorqueRightScrollPattern =
         nagRightScrollPatternSanitize(persistedRightScrollPattern);
-    nagTsl9RightPeriodicEnabled = persistedTsl9Periodic;
+    nagTsl9RightPeriodicEnabled = true;
     nagTsl9RightPeriodicIntervalSeconds =
         apRightScrollIntervalSanitizePure(persistedTsl9Interval);
     portEXIT_CRITICAL(&nagRightScrollMux);
@@ -5533,9 +5608,9 @@ static void featureCfgLoad() {
     if (!activeProfileTlsscRestoreSupported() && tlsscNoRebootEnabled) {
       tlsscNoRebootEnabled = false;
     }
-    // Replay needs a cache learned in an earlier power cycle plus both switches
-    // on at boot. A 0x331 payload observed during this session is stored for the
-    // next boot only, so it can never trigger a replay in the same session.
+    // A durable cache allows an immediate boot lease. A template learned in the
+    // current session is also retained in RAM and becomes eligible at the next
+    // genuine vehicle wake; it is never replayed merely because it was learned.
     tlsscReplayReset();
     tlsscReplayBootEligible = tlsscNoRebootEnabled && tlsscRestoreEnabled &&
         activeProfileTlsscRestoreSupported() && tlsscReplayCacheLoad();

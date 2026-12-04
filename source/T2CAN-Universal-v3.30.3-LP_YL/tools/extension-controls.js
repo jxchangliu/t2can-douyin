@@ -121,9 +121,11 @@ async function saveFeature(f,el){
 }
 function applyHomeTlssc(s){
  if(!s||typeof s.tlsscRestoreSupported!=='boolean')return;
- const r=$id('homeTlsscRestore'),e=$id('homeEapState');
- if(r){r.checked=!!s.tlsscRestore;r.disabled=s.tlsscRestoreSupported!==true;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启':'关闭',r.checked)}
+ const r=$id('homeTlsscRestore'),e=$id('homeEapState'),n=$id('homeTlsscStatus');
+ const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;
+ if(r){r.checked=enabled;r.disabled=!supported;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启 · 免重启':'关闭',r.checked)}
  if(e){const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;e.textContent=supported?(enabled?'开启':'关闭'):'不支持';e.className='v '+(enabled?'good':'')}
+ if(n)n.textContent=!supported?'当前车型不支持 EAP 恢复':!enabled?'':s.tlsscNoReboot!==true?'EAP 已开启，但免重启联动异常':s.tlsscNoRebootPending?'EAP 已开启 · 正在学习车辆配置，下次唤醒自动恢复':'EAP 已开启 · 免重启已联动，每次车辆唤醒自动恢复';
 }
 window.__t2HomeTlssc=applyHomeTlssc;
 async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}

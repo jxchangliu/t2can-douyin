@@ -6,9 +6,9 @@
 //
 // A stock 0x331 only reappears once the head unit has finished booting, so the
 // read-modify-resend restore path cannot cover the first seconds of a vehicle
-// power cycle. The replay path re-sends the last patched payload at 10 Hz for
-// at most 60 s after the target bus first shows traffic, and hands control
-// back to the read-modify-resend path as soon as a stock 0x331 is observed.
+// power cycle. The replay path uses a sparse 120 s / 40-frame lease after the
+// target bus wakes, and yields to the read-modify-resend path after a fresh
+// stock 0x331 has been echoed successfully.
 //
 // The window anchor is the first frame seen on the target bus, not boot time:
 // a silent bus means the head unit is still down and replaying would be blind.
@@ -19,10 +19,21 @@
 //
 // No Arduino, NVS or CAN dependency: this header is exercised from host tests.
 
-static constexpr uint32_t TLSSC_REPLAY_WINDOW_MS_PURE = 60000u;
-static constexpr uint32_t TLSSC_REPLAY_INTERVAL_MS_PURE = 100u;
+// Sparse wake lease adapted from the latest no-reboot branches. The head unit
+// reads 0x331 only around startup, so a bounded burst is useful; continuously
+// pumping at 10 Hz after that moment only occupies the bus.
+static constexpr uint32_t TLSSC_REPLAY_WINDOW_MS_PURE = 120000u;
+static constexpr uint32_t TLSSC_REPLAY_FAST_MS_PURE = 200u;
+static constexpr uint32_t TLSSC_REPLAY_MID_MS_PURE = 2000u;
+static constexpr uint32_t TLSSC_REPLAY_SLOW_MS_PURE = 5000u;
+static constexpr uint16_t TLSSC_REPLAY_FAST_UNTIL_PURE = 5u;
+static constexpr uint16_t TLSSC_REPLAY_MID_UNTIL_PURE = 25u;
 static constexpr uint32_t TLSSC_REPLAY_STOCK_YIELD_MS_PURE = 2000u;
-static constexpr uint16_t TLSSC_REPLAY_MAX_FRAMES_PURE = 600u;
+static constexpr uint16_t TLSSC_REPLAY_MAX_FRAMES_PURE = 40u;
+static constexpr uint32_t TLSSC_REPLAY_SLEEP_WAKE_MS_PURE = 60000u;
+static constexpr uint32_t TLSSC_REPLAY_FRAME_MAX_AGE_MS_PURE = 100u;
+static constexpr uint32_t TLSSC_REPLAY_CYCLE_MAX_MS_PURE = 1800000u;
+static constexpr uint16_t TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE = 600u;
 static constexpr uint8_t TLSSC_REPLAY_CACHE_VERSION_PURE = 1u;
 static constexpr uint8_t TLSSC_REPLAY_CACHE_BYTES_PURE = 12u;
 
@@ -47,7 +58,9 @@ enum TlsscReplayStopPure : uint8_t {
   TLSSC_REPLAY_STOP_BUS_MISMATCH_PURE = 3,
   TLSSC_REPLAY_STOP_WINDOW_PURE = 4,
   TLSSC_REPLAY_STOP_FRAME_BUDGET_PURE = 5,
-  TLSSC_REPLAY_STOP_TOPOLOGY_PURE = 6
+  TLSSC_REPLAY_STOP_TOPOLOGY_PURE = 6,
+  TLSSC_REPLAY_STOP_CYCLE_WINDOW_PURE = 7,
+  TLSSC_REPLAY_STOP_CYCLE_BUDGET_PURE = 8
 };
 
 struct TlsscReplayStatePure {
@@ -57,9 +70,13 @@ struct TlsscReplayStatePure {
   uint8_t stopReason;
   uint16_t frames;
   uint16_t yields;
+  uint16_t cycleFrames;
+  uint16_t renews;
+  uint16_t wakes;
   uint32_t windowStartMs;
   uint32_t lastTxMs;
   uint32_t lastStockMs;
+  uint32_t cycleStartMs;
   uint8_t data[8];
 };
 
@@ -83,8 +100,42 @@ static inline const char *tlsscReplayStopNamePure(uint8_t reason) {
     case TLSSC_REPLAY_STOP_WINDOW_PURE: return "WINDOW";
     case TLSSC_REPLAY_STOP_FRAME_BUDGET_PURE: return "FRAME_BUDGET";
     case TLSSC_REPLAY_STOP_TOPOLOGY_PURE: return "TOPOLOGY";
+    case TLSSC_REPLAY_STOP_CYCLE_WINDOW_PURE: return "CYCLE_WINDOW";
+    case TLSSC_REPLAY_STOP_CYCLE_BUDGET_PURE: return "CYCLE_BUDGET";
     default: return "UNKNOWN";
   }
+}
+
+static inline uint32_t tlsscReplayIntervalPure(uint16_t frames) {
+  if (frames < TLSSC_REPLAY_FAST_UNTIL_PURE) return TLSSC_REPLAY_FAST_MS_PURE;
+  if (frames < TLSSC_REPLAY_MID_UNTIL_PURE) return TLSSC_REPLAY_MID_MS_PURE;
+  return TLSSC_REPLAY_SLOW_MS_PURE;
+}
+
+static inline bool tlsscReplayFrameFreshPure(uint32_t now, uint32_t receivedMs) {
+  return receivedMs == 0u ||
+      (uint32_t)(now - receivedMs) <= TLSSC_REPLAY_FRAME_MAX_AGE_MS_PURE;
+}
+
+static inline bool tlsscReplayWakeGapPure(uint32_t previousFrameMs,
+                                          uint32_t now) {
+  return previousFrameMs != 0u &&
+      (uint32_t)(now - previousFrameMs) >= TLSSC_REPLAY_SLEEP_WAKE_MS_PURE;
+}
+
+static inline bool tlsscReplayStockRenewPure(uint32_t previousStockMs,
+                                             uint32_t now) {
+  return previousStockMs != 0u &&
+      (uint32_t)(now - previousStockMs) >= TLSSC_REPLAY_STOCK_YIELD_MS_PURE;
+}
+
+// True for a normal increment, including uint32 wrap. A diagnostics reset can
+// move the counter backwards; that must only rebase the observer, never create
+// a false vehicle-wake lease.
+static inline bool tlsscReplayCounterAdvancedPure(uint32_t previous,
+                                                  uint32_t current) {
+  return current != previous &&
+      (uint32_t)(current - previous) < 0x80000000u;
 }
 
 static inline void tlsscReplayStateResetPure(TlsscReplayStatePure &s) {
@@ -140,21 +191,54 @@ static inline bool tlsscReplayCacheUnpackPure(
   return true;
 }
 
-static inline bool tlsscReplayArmPure(TlsscReplayStatePure &s, uint8_t bus,
-                                      const uint8_t *data, uint8_t dlc,
-                                      uint32_t now) {
+static inline bool tlsscReplayStartLeasePure(TlsscReplayStatePure &s,
+                                             uint8_t bus,
+                                             const uint8_t *data, uint8_t dlc,
+                                             uint32_t now, bool newWake) {
   if (!data || dlc < 1u || dlc > 8u) return false;
   if (bus != (uint8_t)TLSSC_REPLAY_BUS_CAN_A_PURE &&
       bus != (uint8_t)TLSSC_REPLAY_BUS_CAN_B_PURE)
     return false;
+
+  const uint16_t oldRenews = s.renews;
+  const uint16_t oldWakes = s.wakes;
+  const uint16_t oldCycleFrames = s.cycleFrames;
+  const uint32_t oldCycleStartMs = s.cycleStartMs;
+  if (!newWake && oldCycleStartMs != 0u &&
+      ((uint32_t)(now - oldCycleStartMs) >= TLSSC_REPLAY_CYCLE_MAX_MS_PURE ||
+       oldCycleFrames >= TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE))
+    return false;
   tlsscReplayStateResetPure(s);
+  s.renews = oldRenews;
+  s.wakes = oldWakes;
+  if (newWake || oldCycleStartMs == 0u) {
+    s.cycleStartMs = now ? now : 1u;
+    s.cycleFrames = 0u;
+    if (s.wakes < 0xFFFFu) s.wakes++;
+  } else {
+    s.cycleStartMs = oldCycleStartMs;
+    s.cycleFrames = oldCycleFrames;
+    if (s.renews < 0xFFFFu) s.renews++;
+  }
   s.bus = bus;
   s.dlc = dlc;
   memcpy(s.data, data, dlc);
   s.state = (uint8_t)TLSSC_REPLAY_ARMED_PURE;
   // Allow the first ACTIVE tick to transmit immediately.
-  s.lastTxMs = now - TLSSC_REPLAY_INTERVAL_MS_PURE;
+  s.lastTxMs = now - TLSSC_REPLAY_FAST_MS_PURE;
   return true;
+}
+
+static inline bool tlsscReplayArmPure(TlsscReplayStatePure &s, uint8_t bus,
+                                      const uint8_t *data, uint8_t dlc,
+                                      uint32_t now) {
+  return tlsscReplayStartLeasePure(s, bus, data, dlc, now, true);
+}
+
+static inline bool tlsscReplayRenewPure(TlsscReplayStatePure &s, uint8_t bus,
+                                        const uint8_t *data, uint8_t dlc,
+                                        uint32_t now) {
+  return tlsscReplayStartLeasePure(s, bus, data, dlc, now, false);
 }
 
 // First frame on the target bus opens the replay window.
@@ -162,12 +246,21 @@ static inline void tlsscReplayBusFramePure(TlsscReplayStatePure &s, uint32_t now
   if (s.state != (uint8_t)TLSSC_REPLAY_ARMED_PURE) return;
   s.state = (uint8_t)TLSSC_REPLAY_ACTIVE_PURE;
   s.windowStartMs = now;
-  s.lastTxMs = now - TLSSC_REPLAY_INTERVAL_MS_PURE;
+  s.lastTxMs = now - tlsscReplayIntervalPure(s.frames);
 }
 
 static inline void tlsscReplayStopPure(TlsscReplayStatePure &s, uint8_t reason) {
   if (s.state == (uint8_t)TLSSC_REPLAY_IDLE_PURE) return;
   if (s.state == (uint8_t)TLSSC_REPLAY_DONE_PURE) return;
+  s.state = (uint8_t)TLSSC_REPLAY_DONE_PURE;
+  s.stopReason = reason;
+}
+
+// Rejecting a new/renewed lease must retire any prior state as well. Otherwise
+// a stale ACTIVE lease could continue transmitting after cache or cycle checks
+// had already rejected its replacement.
+static inline void tlsscReplayFailPure(TlsscReplayStatePure &s,
+                                       uint8_t reason) {
   s.state = (uint8_t)TLSSC_REPLAY_DONE_PURE;
   s.stopReason = reason;
 }
@@ -193,7 +286,7 @@ static inline void tlsscReplayYieldPure(TlsscReplayStatePure &s, uint32_t now) {
 
 // Returns true when this tick should make a transmit attempt. The caller owns
 // the actual send and must always call tlsscReplayMarkAttemptPure() afterwards,
-// otherwise a blocked gate would retry at loop rate instead of 10 Hz.
+// otherwise a blocked gate would retry at loop rate instead of the lease rate.
 static inline bool tlsscReplayTickPure(TlsscReplayStatePure &s, uint32_t now) {
   if (s.state == (uint8_t)TLSSC_REPLAY_YIELD_PURE) {
     if (s.frames >= TLSSC_REPLAY_MAX_FRAMES_PURE) {
@@ -207,9 +300,18 @@ static inline bool tlsscReplayTickPure(TlsscReplayStatePure &s, uint32_t now) {
     if ((uint32_t)(now - s.lastStockMs) < TLSSC_REPLAY_STOCK_YIELD_MS_PURE)
       return false;
     s.state = (uint8_t)TLSSC_REPLAY_ACTIVE_PURE;
-    s.lastTxMs = now - TLSSC_REPLAY_INTERVAL_MS_PURE;
+    s.lastTxMs = now - tlsscReplayIntervalPure(s.frames);
   }
   if (s.state != (uint8_t)TLSSC_REPLAY_ACTIVE_PURE) return false;
+  if (s.cycleStartMs != 0u &&
+      (uint32_t)(now - s.cycleStartMs) >= TLSSC_REPLAY_CYCLE_MAX_MS_PURE) {
+    tlsscReplayStopPure(s, (uint8_t)TLSSC_REPLAY_STOP_CYCLE_WINDOW_PURE);
+    return false;
+  }
+  if (s.cycleFrames >= TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE) {
+    tlsscReplayStopPure(s, (uint8_t)TLSSC_REPLAY_STOP_CYCLE_BUDGET_PURE);
+    return false;
+  }
   if (s.frames >= TLSSC_REPLAY_MAX_FRAMES_PURE) {
     tlsscReplayStopPure(s, (uint8_t)TLSSC_REPLAY_STOP_FRAME_BUDGET_PURE);
     return false;
@@ -218,7 +320,8 @@ static inline bool tlsscReplayTickPure(TlsscReplayStatePure &s, uint32_t now) {
     tlsscReplayStopPure(s, (uint8_t)TLSSC_REPLAY_STOP_WINDOW_PURE);
     return false;
   }
-  if ((uint32_t)(now - s.lastTxMs) < TLSSC_REPLAY_INTERVAL_MS_PURE) return false;
+  if ((uint32_t)(now - s.lastTxMs) < tlsscReplayIntervalPure(s.frames))
+    return false;
   return true;
 }
 
@@ -227,6 +330,7 @@ static inline void tlsscReplayMarkAttemptPure(TlsscReplayStatePure &s,
                                               uint32_t now) {
   s.lastTxMs = now;
   if (s.frames < 0xFFFFu) s.frames++;
+  if (s.cycleFrames < 0xFFFFu) s.cycleFrames++;
 }
 
 static inline bool tlsscReplayWindowOpenPure(const TlsscReplayStatePure &s) {

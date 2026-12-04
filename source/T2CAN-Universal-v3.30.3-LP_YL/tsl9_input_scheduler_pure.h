@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 // ap right scroll pure
-static constexpr uint16_t AP_RIGHT_SCROLL_MIN_INTERVAL_S_PURE = 1;
+static constexpr uint16_t AP_RIGHT_SCROLL_MIN_INTERVAL_S_PURE = 15;
 
 static constexpr uint16_t AP_RIGHT_SCROLL_MAX_INTERVAL_S_PURE = 600;
 
@@ -25,17 +25,26 @@ enum Tsl9InputModePure : uint8_t {
 };
 
 static constexpr uint8_t TSL9_INPUT_MODE_DEFAULT_PURE =
-    TSL9_INPUT_MODE_LEFT_VOLUME_PURE;
-static constexpr uint16_t TSL9_INPUT_STEP_MS_PURE = 100u;
-static constexpr uint16_t TSL9_INPUT_RETRY_MS_PURE = 250u;
-static constexpr uint16_t TSL9_INPUT_MANUAL_QUIET_MS_PURE = 300u;
+    TSL9_INPUT_MODE_RIGHT_SPEED_PURE;
+static constexpr uint16_t TSL9_INPUT_RETRY_MS_PURE = 500u;
+static constexpr uint16_t TSL9_INPUT_MANUAL_QUIET_MS_PURE = 3000u;
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MIN_MS_PURE = 300u;
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MAX_MS_PURE = 600u;
+static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MIN_MS_PURE = 250u;
+static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MAX_MS_PURE = 450u;
+static constexpr uint16_t TSL9_INPUT_RANDOM_QUANTUM_MS_PURE = 50u;
+static constexpr uint16_t TSL9_INPUT_PERIODIC_MIN_SECONDS_PURE = 8u;
+static constexpr uint8_t TSL9_INPUT_PERIODIC_MIN_PERCENT_PURE = 40u;
+static constexpr uint8_t TSL9_INPUT_PERIODIC_MAX_PERCENT_PURE = 60u;
+static constexpr uint8_t TSL9_INPUT_BALANCE_RETRY_LIMIT_PURE = 3u;
+static constexpr uint16_t TSL9_INPUT_SEQUENCE_MAX_MS_PURE = 2000u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_MIN_MS_PURE = 2000u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_MAX_MS_PURE = 3000u;
 static constexpr uint16_t TSL9_INPUT_REPEAT_QUANTUM_MS_PURE = 100u;
 static_assert(TSL9_INPUT_REPEAT_MIN_MS_PURE >= 2000u,
               "TSL9 warning replay must stay throttled to at least two seconds");
 static constexpr uint16_t TSL9_INPUT_VOLUME_TEMPLATE_MAX_AGE_MS_PURE = 1000u;
-static constexpr uint16_t TSL9_INPUT_SPEED_TEMPLATE_MAX_AGE_MS_PURE = 250u;
+static constexpr uint16_t TSL9_INPUT_SPEED_TEMPLATE_MAX_AGE_MS_PURE = 120u;
 static constexpr uint8_t TSL9_INPUT_MUX1_PURE = 1u;
 static constexpr uint8_t TSL9_INPUT_PATTERN_FOUR_STEP_PURE = 0u;
 static constexpr uint8_t TSL9_INPUT_PATTERN_PAIR_PURE = 1u;
@@ -117,9 +126,11 @@ struct Tsl9InputSnapshotPure {
 };
 
 static inline uint8_t tsl9InputModeSanitizePure(uint8_t mode) {
-  return mode == TSL9_INPUT_MODE_RIGHT_SPEED_PURE
-      ? TSL9_INPUT_MODE_RIGHT_SPEED_PURE
-      : TSL9_INPUT_MODE_LEFT_VOLUME_PURE;
+  // Left-volume injection is retired. Keeping the old numeric value in the
+  // enum preserves NVS/API compatibility while every legacy value migrates to
+  // the right speed wheel at the policy boundary.
+  (void)mode;
+  return TSL9_INPUT_MODE_RIGHT_SPEED_PURE;
 }
 
 static inline uint8_t tsl9InputPatternSanitizePure(uint8_t pattern) {
@@ -151,6 +162,56 @@ static inline uint16_t tsl9InputRandomRepeatMsPure(uint32_t randomValue) {
       (randomValue % slots) * TSL9_INPUT_REPEAT_QUANTUM_MS_PURE);
 }
 
+static inline uint32_t tsl9InputRandomRangeMsPure(
+    uint32_t minimumMs, uint32_t maximumMs, uint32_t quantumMs,
+    uint32_t randomValue) {
+  if (maximumMs <= minimumMs || quantumMs == 0u) return minimumMs;
+  const uint32_t slots = (maximumMs - minimumMs) / quantumMs + 1u;
+  return minimumMs + (randomValue % slots) * quantumMs;
+}
+
+// The configured value is the timing reference. Every completed pair chooses
+// a fresh 40%-60% point, clamped to 8 seconds. The default 30-second setting
+// therefore produces a 12-18 second interval without becoming continuous.
+static inline uint32_t tsl9InputRandomPeriodicMsPure(
+    uint16_t configuredSeconds, uint32_t randomValue) {
+  const uint32_t baseMs =
+      (uint32_t)apRightScrollIntervalSanitizePure(configuredSeconds) * 1000u;
+  const uint32_t floorMs =
+      (uint32_t)TSL9_INPUT_PERIODIC_MIN_SECONDS_PURE * 1000u;
+  uint32_t minimumMs =
+      baseMs * TSL9_INPUT_PERIODIC_MIN_PERCENT_PURE / 100u;
+  uint32_t maximumMs =
+      baseMs * TSL9_INPUT_PERIODIC_MAX_PERCENT_PURE / 100u;
+  if (minimumMs < floorMs) minimumMs = floorMs;
+  if (maximumMs < minimumMs) maximumMs = minimumMs;
+  return tsl9InputRandomRangeMsPure(
+      minimumMs, maximumMs, 500u, randomValue);
+}
+
+static inline uint32_t tsl9InputStepDelayMsPure(
+    uint8_t pattern, uint8_t completedStep, uint32_t randomValue) {
+  const uint8_t normalized = tsl9InputPatternSanitizePure(pattern);
+  if (normalized == TSL9_INPUT_PATTERN_PAIR_PURE) {
+    return completedStep == 0u
+        ? tsl9InputRandomRangeMsPure(
+              TSL9_INPUT_PAIR_GAP_MIN_MS_PURE,
+              TSL9_INPUT_PAIR_GAP_MAX_MS_PURE,
+              TSL9_INPUT_RANDOM_QUANTUM_MS_PURE, randomValue)
+        : 0u;
+  }
+  if (completedStep == 1u) {
+    return tsl9InputRandomRangeMsPure(
+        TSL9_INPUT_PAIR_GAP_MIN_MS_PURE,
+        TSL9_INPUT_PAIR_GAP_MAX_MS_PURE,
+        TSL9_INPUT_RANDOM_QUANTUM_MS_PURE, randomValue);
+  }
+  return tsl9InputRandomRangeMsPure(
+      TSL9_INPUT_RELEASE_GAP_MIN_MS_PURE,
+      TSL9_INPUT_RELEASE_GAP_MAX_MS_PURE,
+      TSL9_INPUT_RANDOM_QUANTUM_MS_PURE, randomValue);
+}
+
 static inline uint16_t tsl9InputTemplateMaxAgeMsPure(uint8_t mode) {
   return tsl9InputModeSanitizePure(mode) == TSL9_INPUT_MODE_RIGHT_SPEED_PURE
       ? TSL9_INPUT_SPEED_TEMPLATE_MAX_AGE_MS_PURE
@@ -175,8 +236,7 @@ static inline void tsl9InputApplyCommandPure(
       TSL9_INPUT_MODE_RIGHT_SPEED_PURE) {
     data[3] = (uint8_t)((data[3] & 0xC0u) |
         tsl9InputEncodeSignedSixBitPure(command.rightTick));
-    if (command.rightTick == 0) data[6] |= 0x10u;
-    else data[6] &= (uint8_t)~0x10u;
+    // Preserve byte6 bit4. Current 2026 DBCs identify it as the right-button
   } else {
     data[2] = (uint8_t)((data[2] & 0xC0u) |
         tsl9InputEncodeSignedSixBitPure(command.leftTick));
@@ -199,7 +259,7 @@ class Tsl9InputSchedulerPure {
       configuredPattern_ = pattern;
       configuredPeriodicSeconds_ = periodicSeconds;
       configuredWarningEdgeOnly_ = in.warningEdgeOnly;
-      if (periodicSeconds != 0u) armPeriodic(in.nowMs);
+      if (periodicSeconds != 0u) armPeriodic(in.nowMs, in.randomValue);
     } else if (policyChanged) {
       cancelWork(TSL9_INPUT_FAILURE_MODE_CHANGED_PURE, in.nowMs);
       configuredMode_ = mode;
@@ -208,7 +268,7 @@ class Tsl9InputSchedulerPure {
       configuredWarningEdgeOnly_ = in.warningEdgeOnly;
       previousWarning_ = false;
       if (periodicSeconds != 0u && !configQuiesceRequested_)
-        armPeriodic(in.nowMs);
+        armPeriodic(in.nowMs, in.randomValue);
     }
 
     if (!in.enabled) {
@@ -232,11 +292,13 @@ class Tsl9InputSchedulerPure {
             !(in.completePairOnWarningClear &&
               actionPattern_ == TSL9_INPUT_PATTERN_PAIR_PURE)) {
           cancelWork(TSL9_INPUT_FAILURE_WARNING_CLEARED_PURE, in.nowMs);
-          if (configuredPeriodicSeconds_ != 0u) armPeriodic(in.nowMs);
+          if (configuredPeriodicSeconds_ != 0u)
+            armPeriodic(in.nowMs, in.randomValue);
         } else if (!active_ &&
                    pendingSource_ == TSL9_INPUT_WORK_WARNING_PURE) {
           clearPending();
-          if (configuredPeriodicSeconds_ != 0u) armPeriodic(in.nowMs);
+          if (configuredPeriodicSeconds_ != 0u)
+            armPeriodic(in.nowMs, in.randomValue);
         }
       }
 
@@ -244,15 +306,28 @@ class Tsl9InputSchedulerPure {
           (uint32_t)(in.nowMs - lastManualMs_) <
               TSL9_INPUT_MANUAL_QUIET_MS_PURE) {
         ++manualDeferralCount_;
-        cancelForManualActivity(in.nowMs);
+        cancelForManualActivity(in.nowMs, in.randomValue);
       } else if (active_ && (!in.txAllowed || !in.templateFresh)) {
         const Tsl9InputFailurePure reason = in.txAllowed
             ? TSL9_INPUT_FAILURE_TEMPLATE_STALE_PURE
             : TSL9_INPUT_FAILURE_CAN_UNAVAILABLE_PURE;
-        cancelAndRetry(reason, in.nowMs, TSL9_INPUT_RETRY_MS_PURE);
+        if (step_ > 0u &&
+            (uint32_t)(in.nowMs - sequenceStartedMs_) <
+                TSL9_INPUT_SEQUENCE_MAX_MS_PURE) {
+          retryPending_ = true;
+          currentIntervalMs_ = TSL9_INPUT_RETRY_MS_PURE;
+          stepDeadlineMs_ = in.nowMs + TSL9_INPUT_RETRY_MS_PURE;
+          lastFailure_ = reason;
+        } else if (step_ > 0u) {
+          cancelWork(reason, in.nowMs);
+          if (configuredPeriodicSeconds_ != 0u)
+            armPeriodic(in.nowMs, in.randomValue);
+        } else {
+          cancelAndRetry(reason, in.nowMs, TSL9_INPUT_RETRY_MS_PURE);
+        }
       } else if (!active_ && !configQuiesceRequested_ &&
                  configuredPeriodicSeconds_ != 0u && !startPending_) {
-        armPeriodic(in.nowMs);
+        armPeriodic(in.nowMs, in.randomValue);
       }
     }
 
@@ -307,6 +382,8 @@ class Tsl9InputSchedulerPure {
     actionPeriodicSeconds_ = configuredPeriodicSeconds_;
     step_ = 0u;
     stepDeadlineMs_ = in.nowMs;
+    sequenceStartedMs_ = in.nowMs;
+    stepRetryCount_ = 0u;
     clearPending();
     retryPending_ = false;
     return currentStepCommand();
@@ -332,14 +409,15 @@ class Tsl9InputSchedulerPure {
     return onStepCommandResult(command, success, nowMs, randomValue);
   }
 
-  void observeManualTicks(int8_t left, int8_t right, uint32_t nowMs) {
+  void observeManualTicks(int8_t left, int8_t right, uint32_t nowMs,
+                          uint32_t randomValue = 0u) {
     if (left == 0 && right == 0) return;
     manualSeen_ = true;
     lastManualMs_ = nowMs;
     if (!active_ && startPending_ &&
         pendingSource_ == TSL9_INPUT_WORK_PERIODIC_PURE &&
         configuredPeriodicSeconds_ != 0u)
-      armPeriodic(nowMs);
+      armPeriodic(nowMs, randomValue);
   }
 
   Tsl9InputCommandPure forceCancel(Tsl9InputFailurePure reason,
@@ -408,22 +486,35 @@ class Tsl9InputSchedulerPure {
       return none();
 
     if (!success) {
-      ++failureCancelCount_;
       lastFailure_ = TSL9_INPUT_FAILURE_SEND_FAILED_PURE;
+      const bool balancingStep = step_ > 0u;
+      if (balancingStep &&
+          stepRetryCount_ < TSL9_INPUT_BALANCE_RETRY_LIMIT_PURE &&
+          (uint32_t)(nowMs - sequenceStartedMs_) <
+              TSL9_INPUT_SEQUENCE_MAX_MS_PURE) {
+        stepRetryCount_++;
+        retryPending_ = true;
+        currentIntervalMs_ = TSL9_INPUT_RETRY_MS_PURE;
+        stepDeadlineMs_ = nowMs + TSL9_INPUT_RETRY_MS_PURE;
+        return none();
+      }
+      ++failureCancelCount_;
       const uint8_t failedMode = actionMode_;
       const Tsl9InputWorkSourcePure failedSource = activeSource_;
       active_ = false;
       activeSource_ = TSL9_INPUT_WORK_NONE_PURE;
       step_ = 0u;
+      stepRetryCount_ = 0u;
+      sequenceStartedMs_ = 0u;
       clearPending();
       if (!configQuiesceRequested_) {
-        if (warningEdgePending_ ||
+        if (!balancingStep && (warningEdgePending_ ||
             (failedSource == TSL9_INPUT_WORK_WARNING_PURE &&
-             previousWarning_)) {
+             previousWarning_))) {
           warningEdgePending_ = false;
           scheduleWarning(nowMs, TSL9_INPUT_RETRY_MS_PURE);
         } else if (configuredPeriodicSeconds_ != 0u) {
-          schedulePeriodicRetry(nowMs, TSL9_INPUT_RETRY_MS_PURE);
+          armPeriodic(nowMs, randomValue);
         }
       }
       armCleanup(failedMode, nowMs);
@@ -431,8 +522,11 @@ class Tsl9InputSchedulerPure {
     }
 
     if (step_ + 1u < sequenceLength()) {
+      const uint8_t completedStep = step_;
       ++step_;
-      stepDeadlineMs_ = nowMs + TSL9_INPUT_STEP_MS_PURE;
+      stepRetryCount_ = 0u;
+      stepDeadlineMs_ = nowMs + tsl9InputStepDelayMsPure(
+          actionPattern_, completedStep, randomValue);
       return none();
     }
 
@@ -440,6 +534,8 @@ class Tsl9InputSchedulerPure {
     const Tsl9InputWorkSourcePure completedSource = activeSource_;
     activeSource_ = TSL9_INPUT_WORK_NONE_PURE;
     step_ = 0u;
+    stepRetryCount_ = 0u;
+    sequenceStartedMs_ = 0u;
     retryPending_ = false;
     ++successCount_;
     if (configQuiesceRequested_) {
@@ -453,7 +549,7 @@ class Tsl9InputSchedulerPure {
                previousWarning_ && !actionWarningEdgeOnly_) {
       scheduleWarning(nowMs, tsl9InputRandomRepeatMsPure(randomValue));
     } else if (actionPeriodicSeconds_ != 0u) {
-      armPeriodic(nowMs);
+      armPeriodic(nowMs, randomValue);
     } else {
       startPending_ = false;
       currentIntervalMs_ = 0u;
@@ -466,11 +562,8 @@ class Tsl9InputSchedulerPure {
     const int8_t tick = actionPattern_ == TSL9_INPUT_PATTERN_PAIR_PURE
         ? TSL9_INPUT_PAIR_TICKS_PURE[step_]
         : TSL9_INPUT_FOUR_STEP_TICKS_PURE[step_];
-    return {TSL9_INPUT_COMMAND_STEP_PURE, actionMode_, step_,
-            (int8_t)(actionMode_ == TSL9_INPUT_MODE_LEFT_VOLUME_PURE
-                         ? tick : 0),
-            (int8_t)(actionMode_ == TSL9_INPUT_MODE_RIGHT_SPEED_PURE
-                         ? tick : 0)};
+    return {TSL9_INPUT_COMMAND_STEP_PURE,
+            TSL9_INPUT_MODE_RIGHT_SPEED_PURE, step_, 0, tick};
   }
 
   void armCleanup(uint8_t mode, uint32_t nowMs) {
@@ -498,6 +591,8 @@ class Tsl9InputSchedulerPure {
     activeSource_ = TSL9_INPUT_WORK_NONE_PURE;
     clearPending();
     step_ = 0u;
+    stepRetryCount_ = 0u;
+    sequenceStartedMs_ = 0u;
     stepDeadlineMs_ = 0u;
     repeatDeadlineMs_ = 0u;
     currentIntervalMs_ = 0u;
@@ -522,15 +617,12 @@ class Tsl9InputSchedulerPure {
       schedulePeriodicRetry(nowMs, delayMs);
   }
 
-  static uint32_t periodicMs(uint16_t seconds) {
-    return (uint32_t)seconds * 1000u;
-  }
-
-  void armPeriodic(uint32_t nowMs) {
+  void armPeriodic(uint32_t nowMs, uint32_t randomValue) {
     startPending_ = true;
     pendingSource_ = TSL9_INPUT_WORK_PERIODIC_PURE;
     retryPending_ = false;
-    currentIntervalMs_ = periodicMs(configuredPeriodicSeconds_);
+    currentIntervalMs_ = tsl9InputRandomPeriodicMsPure(
+        configuredPeriodicSeconds_, randomValue);
     repeatDeadlineMs_ = nowMs + currentIntervalMs_;
   }
 
@@ -558,7 +650,7 @@ class Tsl9InputSchedulerPure {
     repeatDeadlineMs_ = 0u;
   }
 
-  void cancelForManualActivity(uint32_t nowMs) {
+  void cancelForManualActivity(uint32_t nowMs, uint32_t randomValue) {
     const Tsl9InputWorkSourcePure cancelledSource = activeSource_;
     const bool retryWarning = warningEdgePending_ ||
         (cancelledSource == TSL9_INPUT_WORK_WARNING_PURE && previousWarning_);
@@ -569,7 +661,7 @@ class Tsl9InputSchedulerPure {
     } else if (configuredPeriodicSeconds_ != 0u) {
       // Physical input has priority. A cancelled periodic gesture restarts its
       // full configured interval rather than firing as soon as quiet expires.
-      armPeriodic(nowMs);
+      armPeriodic(nowMs, randomValue);
     }
   }
 
@@ -598,7 +690,9 @@ class Tsl9InputSchedulerPure {
   bool actionWarningEdgeOnly_ = false;
   uint8_t cleanupMode_ = TSL9_INPUT_MODE_DEFAULT_PURE;
   uint8_t step_ = 0u;
+  uint8_t stepRetryCount_ = 0u;
   uint32_t stepDeadlineMs_ = 0u;
+  uint32_t sequenceStartedMs_ = 0u;
   uint32_t repeatDeadlineMs_ = 0u;
   uint32_t cleanupDeadlineMs_ = 0u;
   uint32_t lastManualMs_ = 0u;

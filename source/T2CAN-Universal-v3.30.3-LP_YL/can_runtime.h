@@ -430,7 +430,10 @@ static void canTaskMcp(void* arg) {
       const struct can_frame &rxf = prefetched[bi];
       processed++;
       const uint32_t frameNow = (uint32_t)millis();
+      const uint32_t previousCanAFrameMs = lastCanAFrameMs;
       lastCanAFrameMs = frameNow;
+      if (activeProfileUsesYlTopology())
+        tlsscReplayObserveTargetBusFrame(previousCanAFrameMs, frameNow);
       mcpRxCount++;
       canRxObserve(CAN_RX_BUS_PARTY, frameNow);
       if ((rxf.can_id & 0xC0000000UL) == 0) preheatRuntimeIngestCanA(rxf);
@@ -449,13 +452,14 @@ static void canTaskMcp(void* arg) {
       if (partyId == (activeProfileIsModelS2017() ? 0x218u : UI_CHASSIS_CONTROL_ID) && rxf.can_dlc >= 8)
         uiAutoLaneChangeObserveAndInjectCanA(rxf);
       if (activeProfileUsesYlTopology() && partyId == 0x331u && rxf.can_dlc == 8u) {
-        // The head unit owns 0x331 right now: pause replay for 2 s.
-        tlsscReplayNotifyStockSeen(frameNow);
-        twai_message_t stock = {}; // Payload container; Restore TX uses CAN A.
-        stock.identifier = 0x331u;
-        stock.data_length_code = 8u;
-        memcpy(stock.data, rxf.data, 8u);
-        doInjectTlsscRestore(stock);
+        if (tlsscReplayStockFrameFresh(frameNow, prefetchedRxMs[bi])) {
+          twai_message_t stock = {}; // Payload container; Restore TX uses CAN A.
+          stock.identifier = 0x331u;
+          stock.data_length_code = 8u;
+          memcpy(stock.data, rxf.data, 8u);
+          const bool echoOk = doInjectTlsscRestore(stock);
+          tlsscReplayNotifyStockSeen(frameNow, echoOk);
+        }
       }
       if (partyId == 0x7FF && rxf.can_dlc == 8)
         countryOverrideObserve7ffCanA(rxf, countryRxEpoch);
@@ -665,6 +669,8 @@ static void canTaskTwai(void* arg) {
         if (rxGapMs > canBMaxRxGapMs) canBMaxRxGapMs = rxGapMs;
       }
       lastCanBFrameMs = frameNow;
+      if (!activeProfileUsesYlTopology())
+        tlsscReplayObserveTargetBusFrame(previousCanBFrameMs, frameNow);
       canRxObserve(CAN_RX_BUS_VH, frameNow);
       if (!f.extd && !f.rtr) preheatRuntimeIngestCanB(f);
       // Only standard 11-bit DATA frames may reach Tesla decoders or TX paths.
@@ -721,9 +727,10 @@ static void canTaskTwai(void* arg) {
           break;
         case 0x331:
           if (activeCanBIsChassis()) {
-            // The head unit owns 0x331 right now: pause replay for 2 s.
-            tlsscReplayNotifyStockSeen(frameNow);
-            doInjectTlsscRestore(f);
+            if (tlsscReplayStockFrameFresh(frameNow, stockRxMs)) {
+              const bool echoOk = doInjectTlsscRestore(f);
+              tlsscReplayNotifyStockSeen(frameNow, echoOk);
+            }
           }
           break;
         // Model YL/public-DBC reference: UI_driverAssistMapData road context.
