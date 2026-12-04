@@ -83,7 +83,7 @@ int main() {
   (void)retryScheduler.onCommandResult(command, false, in.nowMs, 0u);
   snap = retryScheduler.snapshot(in.nowMs);
   assert(snap.active && snap.retryPending);
-  in.nowMs += TSL9_INPUT_RETRY_MS_PURE - 1u;
+  in.nowMs += TSL9_INPUT_BALANCE_RETRY_MS_PURE - 1u;
   assert(retryScheduler.service(in).kind == TSL9_INPUT_COMMAND_NONE_PURE);
   in.nowMs += 1u;
   command = retryScheduler.service(in);
