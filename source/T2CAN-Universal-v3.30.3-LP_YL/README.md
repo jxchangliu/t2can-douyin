@@ -13,6 +13,8 @@ GPIO 保存失败不改变输出，并拒绝越界、取模后的引脚和非法
 
 Model Y L 已停止支持。设备网页仅提供 Model 3 和 Model Y 的老款及焕新款。升级时如检测到旧的 Model Y L 配置，设备会保留原有设置并停在车型配置页面，等待重新确认车型。
 
+CAN 接线检测功能已移除。ESP32-S3-CAN-2CH 板卡没有 CANH/CANL 电压、极性或终端电阻测量电路，少量报文 ID 也不足以跨车型可靠判断 Body/Chassis 通道位置。首页仍显示 CAN A / CAN B 的真实接收在线状态；高级诊断仍保留 BUS_OFF、溢出/漏帧与 TEC/REC 等控制器原始计数。
+
 ## 网页构建
 
 正式输入为 dashboard_source.html、tools/features.js 与 tools/extension-controls.js。

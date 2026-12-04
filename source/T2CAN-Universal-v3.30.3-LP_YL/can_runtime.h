@@ -434,11 +434,6 @@ static void canTaskMcp(void* arg) {
       mcpRxCount++;
       canRxObserve(CAN_RX_BUS_PARTY, frameNow);
       if ((rxf.can_id & 0xC0000000UL) == 0) preheatRuntimeIngestCanA(rxf);
-      if ((rxf.can_id & 0xE0000000UL) == 0) {
-        canTopologyDiagnosticObserve(
-            activeProfileUsesYlTopology(), 0u,
-            (uint16_t)(rxf.can_id & 0x7FFu), rxf.can_dlc, frameNow);
-      }
       if (canUsbPassive()) continue;
       // All downstream Model YL decoders and TX decisions expect standard
       // 11-bit DATA frames. Aggregate telemetry still counts rejected frames.
@@ -672,10 +667,6 @@ static void canTaskTwai(void* arg) {
       lastCanBFrameMs = frameNow;
       canRxObserve(CAN_RX_BUS_VH, frameNow);
       if (!f.extd && !f.rtr) preheatRuntimeIngestCanB(f);
-      if (!f.extd && !f.rtr)
-        canTopologyDiagnosticObserve(activeProfileUsesYlTopology(), 1u,
-                                     (uint16_t)f.identifier,
-                                     f.data_length_code, frameNow);
       // Only standard 11-bit DATA frames may reach Tesla decoders or TX paths.
       if (!canUsbPassive() && !f.extd && !f.rtr) {
         canTxMarkFresh(CAN_TX_FRESH_VH);
