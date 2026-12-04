@@ -4122,6 +4122,8 @@ static bool tlsscReplayCachePending = false;
 static bool tlsscReplayCacheWriteAttempted = false;
 static volatile uint32_t tlsscReplayTxOk = 0;
 static volatile uint32_t tlsscReplayTxFail = 0;
+static volatile uint32_t tlsscReplayTxBusy = 0;
+static volatile uint32_t tlsscReplayTxSkip = 0;
 static volatile uint32_t tlsscReplayStockRx = 0;
 static volatile uint32_t tlsscReplayEchoStale = 0;
 static volatile bool tlsscReplayLastEchoOk = false;
@@ -4190,6 +4192,31 @@ static bool tlsscReplayGateOpen() {
   return tlsscReplayGatePure(tlsscNoRebootEnabled, tlsscRestoreEnabled);
 }
 
+// P4 no-reboot sends 0x331 under one TX-barrier acquisition: epoch snapshot,
+// VH freshness validation and hardware enqueue are atomic with respect to CAN
+// recovery. Lock/queue contention is a yield, not a failed replay and must not
+// consume the 600-frame window budget.
+static esp_err_t tlsscReplayTwaiTransmit(const twai_message_t *msg) {
+  if (!msg) return ESP_ERR_INVALID_ARG;
+  if (canTxAdministrativeHold || canUsbTxHeld()) {
+    canBTraceRecordTx(msg, ESP_ERR_INVALID_STATE, CAN_TX_TRACE_SOURCE_TLSSC);
+    return ESP_ERR_INVALID_STATE;
+  }
+  if (!canTxBarrierMutex || xSemaphoreTake(canTxBarrierMutex, 0) != pdTRUE) {
+    canBTraceRecordTx(msg, ESP_ERR_TIMEOUT, CAN_TX_TRACE_SOURCE_TLSSC);
+    return ESP_ERR_TIMEOUT;
+  }
+  esp_err_t err = ESP_ERR_INVALID_STATE;
+  const uint32_t epoch = canTxBarrierState.epoch;
+  if (!canTxAdministrativeHold && !canUsbTxHeld() && twaiReady && epoch != 0u &&
+      canTxBarrierAllowsMaskedPure(
+          canTxBarrierState, epoch, CAN_TX_FRESH_VH))
+    err = twai_transmit(msg, 0);
+  xSemaphoreGive(canTxBarrierMutex);
+  canBTraceRecordTx(msg, err, CAN_TX_TRACE_SOURCE_TLSSC);
+  return err;
+}
+
 static void tlsscReplayReset() {
   portENTER_CRITICAL(&tlsscReplayMux);
   tlsscReplayStateResetPure(tlsscReplayState);
@@ -4209,7 +4236,7 @@ static void tlsscReplaySnapshot(TlsscReplayStatePure &out) {
 }
 
 // Called from the target CAN receive task before changing lastCanXFrameMs. A
-// true vehicle sleep/wake gap starts a fresh sparse lease even if T-2CAN itself
+// true vehicle sleep/wake gap starts a fresh P4 replay window even if T-2CAN itself
 // stayed powered while the car slept.
 static void tlsscReplayObserveTargetBusFrame(uint32_t previousFrameMs,
                                              uint32_t now) {
@@ -4219,6 +4246,10 @@ static void tlsscReplayObserveTargetBusFrame(uint32_t previousFrameMs,
   if (!tlsscReplayWakeGapPure(previousFrameMs, now)) return;
   portENTER_CRITICAL(&tlsscReplayMux);
   tlsscReplayWakePending = true;
+  // Match P4's immediate wake notification: pre-sleep stock ownership must not
+  // suppress the first replay attempts of the new vehicle wake.
+  tlsscReplayLastStockMs = 0u;
+  tlsscReplayLastEchoOk = false;
   portEXIT_CRITICAL(&tlsscReplayMux);
 }
 
@@ -4273,7 +4304,11 @@ static void tlsscReplayTick(uint32_t now) {
     const bool advanced = tlsscReplayCounterAdvancedPure(
         tlsscReplayWakeCountSeen, recoveryWakeCount);
     tlsscReplayWakeCountSeen = recoveryWakeCount;
-    if (advanced) tlsscReplayWakePending = true;
+    if (advanced) {
+      tlsscReplayWakePending = true;
+      tlsscReplayLastStockMs = 0u;
+      tlsscReplayLastEchoOk = false;
+    }
   }
 
   if (!tlsscReplayGateOpen()) {
@@ -4329,6 +4364,7 @@ static void tlsscReplayTick(uint32_t now) {
   if (!attempt) return;
 
   bool ok = false;
+  bool countAttempt = false;
   if (ylTopology) {
     if (activeCanAIsParty() && mcpReady) {
       struct can_frame out = {};
@@ -4337,10 +4373,19 @@ static void tlsscReplayTick(uint32_t now) {
       memcpy(out.data, payload, 8);
       const uint32_t txEpoch = canTxEpochSnapshot();
       MCP2515::ERROR mcpErr = MCP2515::ERROR_FAIL;
-      const bool attempted = canTxMcpSend(&out, txEpoch, mcpErr, nullptr);
+      McpTxResultReason reason = MCP_TX_INVALID_MSG;
+      const bool attempted = canTxMcpSend(&out, txEpoch, mcpErr, &reason);
+      if (!attempted) {
+        portENTER_CRITICAL(&tlsscReplayMux);
+        if (reason == MCP_TX_MUTEX_BUSY) tlsscReplayTxBusy++;
+        else tlsscReplayTxSkip++;
+        portEXIT_CRITICAL(&tlsscReplayMux);
+        return;
+      }
+      countAttempt = true;
       ok = attempted && mcpErr == MCP2515::ERROR_OK;
     }
-  } else if (activeCanBIsChassis() && twaiReady && twaiNonSummonAdmissionOpen()) {
+  } else if (activeCanBIsChassis() && twaiReady) {
     twai_message_t out = {};
     out.identifier = 0x331u;
     out.data_length_code = dlc;
@@ -4348,12 +4393,26 @@ static void tlsscReplayTick(uint32_t now) {
     out.rtr = false;
     out.flags = 0;
     memcpy(out.data, payload, 8);
-    const uint32_t txEpoch = canTxEpochSnapshot();
-    ok = canTxTwaiTransmit(&out, txEpoch) == ESP_OK;
+    const esp_err_t err = tlsscReplayTwaiTransmit(&out);
+    if (err == ESP_ERR_TIMEOUT || err == ESP_ERR_INVALID_STATE) {
+      portENTER_CRITICAL(&tlsscReplayMux);
+      if (err == ESP_ERR_TIMEOUT) tlsscReplayTxBusy++;
+      else tlsscReplayTxSkip++;
+      portEXIT_CRITICAL(&tlsscReplayMux);
+      return;
+    }
+    countAttempt = true;
+    ok = err == ESP_OK;
   }
 
+  if (!countAttempt) {
+    portENTER_CRITICAL(&tlsscReplayMux);
+    tlsscReplayTxSkip++;
+    portEXIT_CRITICAL(&tlsscReplayMux);
+    return;
+  }
   portENTER_CRITICAL(&tlsscReplayMux);
-  // Always count the attempt: a closed transport gate must not retry at loop rate.
+  // P4 counts a real enqueue result, not a busy/gated yield, against the window.
   tlsscReplayMarkAttemptPure(tlsscReplayState, now);
   if (ok) tlsscReplayTxOk++;
   else tlsscReplayTxFail++;
@@ -4396,13 +4455,10 @@ static bool doInjectTlsscRestore(const twai_message_t &src) {
       }
       return attempted && mcpErr == MCP2515::ERROR_OK;
     }
-    if (!twaiNonSummonAdmissionOpen()) return false;
-
     twai_message_t out = src;
     out.flags = 0;
     out.data[0] = patched0;
-    const uint32_t txEpoch = canTxEpochSnapshot();
-    return canTxTwaiTransmit(&out, txEpoch) == ESP_OK;
+    return tlsscReplayTwaiTransmit(&out) == ESP_OK;
 }
 
 // ── TLSSC green-light experiment : 0x25D APP_trafficControl / Party CAN ──

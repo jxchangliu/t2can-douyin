@@ -466,7 +466,9 @@ static String summonStatsToJson() {
              replay.state == (uint8_t)TLSSC_REPLAY_YIELD_PURE);
   jw.u32("tlsscReplayFrames", (uint32_t)(replay.frames));
   jw.u32("tlsscReplayMaxFrames", (uint32_t)TLSSC_REPLAY_MAX_FRAMES_PURE);
-  jw.u32("tlsscReplayIntervalMs", tlsscReplayIntervalPure(replay.frames));
+  jw.u32("tlsscReplayIntervalMs", tlsscReplayIntervalPure(replay, now));
+  jw.u32("tlsscReplayWindowMs", TLSSC_REPLAY_WINDOW_MS_PURE);
+  jw.u32("tlsscReplayWakeFastMs", TLSSC_REPLAY_WAKE_FAST_MS_PURE);
   jw.u32("tlsscReplayYields", (uint32_t)(replay.yields));
   jw.u32("tlsscReplayCycleFrames", (uint32_t)(replay.cycleFrames));
   jw.u32("tlsscReplayCycleMaxFrames",
@@ -478,6 +480,8 @@ static String summonStatsToJson() {
   jw.boolean("tlsscReplayLastEchoOk", tlsscReplayLastEchoOk);
   jw.u32("tlsscReplayTxOk", tlsscReplayTxOk);
   jw.u32("tlsscReplayTxFail", tlsscReplayTxFail);
+  jw.u32("tlsscReplayTxBusy", tlsscReplayTxBusy);
+  jw.u32("tlsscReplayTxSkip", tlsscReplayTxSkip);
   jw.string("tlsscReplayStop", tlsscReplayStopNamePure(replay.stopReason));
   jw.u32("tlsscReplayWindowAgeMs",
          replay.windowStartMs ? (uint32_t)(now - replay.windowStartMs) : 0u);
