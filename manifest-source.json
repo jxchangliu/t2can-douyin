@@ -1,7 +1,7 @@
 [
   {
     "path": "README.md",
-    "sha256": "fe3a6431e61e3044d318b887eeedb440db5a83037e4e968c625fb50921114a7c"
+    "sha256": "b656fb80890a16e1f805c63f0acd440ded87f80440954e3ac56eb027b6f7c248"
   },
   {
     "path": "T2CAN-Universal-v3.30.3-LP_YL.ino",
@@ -117,7 +117,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "6cea6fbd283f8d81eb4cd1ae202227eb76858ebcc25ad5dba771215e329f73a5"
+    "sha256": "c8e7000cddf86ca5b5dc948bcda7e31761c2627dda8dd18b2a3b6ea619f7ca06"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +161,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "1843d10fa743d86d7869d44b6ebe243a03a76e63a7184d6597145ed6b23686d9"
+    "sha256": "9a074cc3d8a39c52f96dab042e5cbf01a41eb8f18c16609532f21fd5e0f427bd"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -309,7 +309,7 @@
   },
   {
     "path": "tools/features.js",
-    "sha256": "d588a1654704780b1f60d98b57a7e1ccfc9ce2fdd884b3cd561baae9ec6c4f03"
+    "sha256": "3bb04da62afe4b0acefd0477bf8bfc798f80b161ba602b7ad2966436e35642d9"
   },
   {
     "path": "tsl9_hands_on_0x399_pure.h",
@@ -317,7 +317,7 @@
   },
   {
     "path": "tsl9_input_scheduler_pure.h",
-    "sha256": "16b4ec57092f4e4074d9014255adc9b2a61707eb2df08a94a11a3955b89f21be"
+    "sha256": "58e510b1df76ed6b6d8d57fb67b3fc9ba38ba74a81550a87353c1fdad791ab75"
   },
   {
     "path": "ulc_compositor_pure.h",

@@ -28,8 +28,8 @@ static constexpr uint8_t TSL9_INPUT_MODE_DEFAULT_PURE =
     TSL9_INPUT_MODE_RIGHT_SPEED_PURE;
 static constexpr uint16_t TSL9_INPUT_RETRY_MS_PURE = 500u;
 static constexpr uint16_t TSL9_INPUT_MANUAL_QUIET_MS_PURE = 3000u;
-static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MIN_MS_PURE = 300u;
-static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MAX_MS_PURE = 600u;
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MIN_MS_PURE = 50u;
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MAX_MS_PURE = 100u;
 static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MIN_MS_PURE = 250u;
 static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MAX_MS_PURE = 450u;
 static constexpr uint16_t TSL9_INPUT_RANDOM_QUANTUM_MS_PURE = 50u;

@@ -1061,7 +1061,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <div class="softNote">更改选择器时，踏板响应会根据最新原厂模板立即尽力发送一次 0x334，之后通过正常的原厂跟随覆盖逻辑，在本次驾驶期间临时生效。选择原厂值会立即解除覆盖。舒适、运动和性能模式在当前驾驶期间保持启用，明确检测到 P 挡或重启 T-2CAN 后清除。CAN 恢复不会写入或恢复 PedalMap 值。AP 加速/能量回收现在可在设置中配置。该功能启用时会临时接管发出的 0x334；手动设置的本次驾驶目标值保留在 RAM 中，并在 AP 退出后恢复。</div>
 </div></section>
 
-<section class="panel settingsDetail" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">变道</div><div class="panelSub">仅限高速公路 NOA 自动变道场景；普通道路请保持关闭。</div>
+<section class="panel settingsDetail" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">变道</div><div class="panelSub">仅限高速公路 NOA 自动变道场景。</div>
 <section class="card" id="labUlcNoConfirmRow">
 <div class="settingToggleRow"><div><div class="listkey">免确认变道</div><div class="listdesc">高速公路 NOA 专用；开启后自动转向灯暂停。</div></div><label class="toggle"><input id="labUlcNoConfirmToggle" type="checkbox"/><span class="track"></span></label></div>
 <div class="labValueGrid">
@@ -2956,7 +2956,7 @@ const TOOLS_FEATURES=[
   detail:'NOA 变道时请求打灯。免确认变道开启时暂停，关闭后自动恢复。'},
  {g:'驾驶辅助',id:'tulc',name:'免确认变道',desc:'仅用于高速公路 NOA 自动变道',get:'/api/ulc/stats',key:'stalkConfirmEnabled',
   setUrl:v=>'/api/ulc/update?confirm='+(v?1:0)+'&timing=0',
-  detail:'仅限高速公路 NOA 自动变道场景；普通道路请保持关闭。开启后在 AP / NOA 运行期间取消打灯确认，退出辅助驾驶后恢复原厂；自动转向灯同时暂停。'},
+  detail:'仅限高速公路 NOA 自动变道场景。开启后在 AP / NOA 运行期间取消打灯确认，退出辅助驾驶后恢复原厂；自动转向灯同时暂停。'},
  {g:'驾驶辅助',id:'talc',name:'打灯自动变道（实验）',desc:'选择执行总线即开启；选「关闭」停止',get:'/api/lab/auto-lane-change/stats',key:'autoLaneChangeEnabled',valueKey:'autoLaneChangeTargetBus',
   options:[['1','CAN A'],['2','CAN B'],['3','两者']],
   setUrl:(v,pv)=>'/api/lab/auto-lane-change/update?enabled='+(v?1:0)+'&bus='+(pv||'1'),
