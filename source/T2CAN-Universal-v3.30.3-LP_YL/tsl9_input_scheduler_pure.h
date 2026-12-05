@@ -28,14 +28,22 @@ static constexpr uint8_t TSL9_INPUT_MODE_DEFAULT_PURE =
     TSL9_INPUT_MODE_RIGHT_SPEED_PURE;
 static constexpr uint16_t TSL9_INPUT_RETRY_MS_PURE = 500u;
 static constexpr uint16_t TSL9_INPUT_MANUAL_QUIET_MS_PURE = 3000u;
-static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MIN_MS_PURE = 80u;
-static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MAX_MS_PURE = 80u;
+// No artificial gap: after an accepted UP, DOWN becomes due on the next CAN
+// service pass. Hardware serialization still preserves frame order on the bus.
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MIN_MS_PURE = 0u;
+static constexpr uint16_t TSL9_INPUT_PAIR_GAP_MAX_MS_PURE = 0u;
 static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MIN_MS_PURE = 250u;
 static constexpr uint16_t TSL9_INPUT_RELEASE_GAP_MAX_MS_PURE = 450u;
 static constexpr uint16_t TSL9_INPUT_RANDOM_QUANTUM_MS_PURE = 50u;
 static constexpr uint16_t TSL9_INPUT_PERIODIC_MIN_SECONDS_PURE = 8u;
 static constexpr uint8_t TSL9_INPUT_PERIODIC_MIN_PERCENT_PURE = 40u;
 static constexpr uint8_t TSL9_INPUT_PERIODIC_MAX_PERCENT_PURE = 60u;
+// TSL9 uses a direct 5-10 second random window. Value 1 is internal-only and
+// cannot collide with the user-configurable 15-600 second torque interval.
+static constexpr uint16_t TSL9_INPUT_FAST_PERIODIC_SENTINEL_S_PURE = 1u;
+static constexpr uint32_t TSL9_INPUT_FAST_PERIODIC_MIN_MS_PURE = 5000u;
+static constexpr uint32_t TSL9_INPUT_FAST_PERIODIC_MAX_MS_PURE = 10000u;
+static constexpr uint32_t TSL9_INPUT_FAST_PERIODIC_QUANTUM_MS_PURE = 500u;
 static constexpr uint8_t TSL9_INPUT_BALANCE_RETRY_LIMIT_PURE = 3u;
 static constexpr uint16_t TSL9_INPUT_BALANCE_RETRY_MS_PURE = 100u;
 static constexpr uint16_t TSL9_INPUT_SEQUENCE_MAX_MS_PURE = 2000u;
@@ -176,6 +184,12 @@ static inline uint32_t tsl9InputRandomRangeMsPure(
 // therefore produces a 12-18 second interval without becoming continuous.
 static inline uint32_t tsl9InputRandomPeriodicMsPure(
     uint16_t configuredSeconds, uint32_t randomValue) {
+  if (configuredSeconds == TSL9_INPUT_FAST_PERIODIC_SENTINEL_S_PURE) {
+    return tsl9InputRandomRangeMsPure(
+        TSL9_INPUT_FAST_PERIODIC_MIN_MS_PURE,
+        TSL9_INPUT_FAST_PERIODIC_MAX_MS_PURE,
+        TSL9_INPUT_FAST_PERIODIC_QUANTUM_MS_PURE, randomValue);
+  }
   const uint32_t baseMs =
       (uint32_t)apRightScrollIntervalSanitizePure(configuredSeconds) * 1000u;
   const uint32_t floorMs =

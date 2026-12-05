@@ -2638,11 +2638,9 @@ static Tsl9InputInputsPure tsl9InputInputsSnapshot(uint32_t now,
 
   bool torqueRightEnabled;
   uint16_t torqueInterval;
-  uint16_t tsl9Interval;
   portENTER_CRITICAL(&nagRightScrollMux);
   torqueRightEnabled = nagTorqueRightScrollEnabled;
   torqueInterval = nagTorqueRightScrollIntervalSeconds;
-  tsl9Interval = nagTsl9RightPeriodicIntervalSeconds;
   portEXIT_CRITICAL(&nagRightScrollMux);
 
   const bool torqueSelected = nagEnabled &&
@@ -2660,7 +2658,7 @@ static Tsl9InputInputsPure tsl9InputInputsSnapshot(uint32_t now,
   in.randomValue = esp_random();
   in.periodicIntervalSeconds = torqueSelected
       ? torqueInterval
-      : (tsl9Selected ? tsl9Interval : 0u);
+      : (tsl9Selected ? TSL9_INPUT_FAST_PERIODIC_SENTINEL_S_PURE : 0u);
   // A complete up/down pair has zero intended net speed change. Normal stock
   // frames provide the release between the two injected steps.
   in.sequencePattern = TSL9_INPUT_PATTERN_PAIR_PURE;
