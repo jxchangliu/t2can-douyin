@@ -1111,7 +1111,7 @@ static bool prepareCanForMaintenance() {
   // handle, whereas earlier drivers report INVALID_STATE. Do not extend this
   // exception to configured operation or a partially initialized controller.
   const bool setupOnly = !canMaintenanceObservedCanRuntime &&
-      (vehicleProfileSetupMode || vehicleProfileNvsError) &&
+      (vehicleProfileSetupMode || vehicleProfileNvsError || canHardwareFaultActive()) &&
       !canSupervisorHandle && !canTaskMcpHandle && !canTaskTwaiHandle &&
       !mcpReady && !twaiReady;
   // All CAN owners are parked; reset holds CAN A inactive and discards TX buffers.

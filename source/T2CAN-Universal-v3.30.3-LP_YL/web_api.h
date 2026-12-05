@@ -1198,6 +1198,20 @@ static String systemStatsToJson() {
   const bool canBRecordCurrent =
       canBusOffPersistenceBoot[1] == CAN_BUS_OFF_BOOT_CURRENT;
   jw.string("fwVersion", FW_VERSION);
+  jw.string("boardId", T2CAN_BOARD_ID);
+  jw.string("boardName", T2CAN_BOARD_NAME);
+  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
+  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
+  jw.u32("mcpCs", (uint32_t)MCP2515_CS);
+  jw.u32("mcpInt", (uint32_t)MCP2515_INT);
+  jw.u32("mcpSck", (uint32_t)MCP2515_SCLK);
+  jw.u32("mcpMosi", (uint32_t)MCP2515_MOSI);
+  jw.u32("mcpMiso", (uint32_t)MCP2515_MISO);
+  jw.u32("twaiTx", (uint32_t)CAN_TX);
+  jw.u32("twaiRx", (uint32_t)CAN_RX);
+  const uint8_t hardwareBootState = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
+  jw.string("hardwareBootState", canHardwareBootStateName(hardwareBootState));
+  jw.boolean("hardwareSafeMode", canHardwareFaultActive());
   jw.u32("freeHeap", freeHeap);
   jw.u32("minFreeHeap", minFreeHeap);
   jw.u32("largestHeapBlock", largestHeapBlock);
@@ -2924,6 +2938,24 @@ static void httpDriverMonitorCsv() {
 }
 
 static void httpSystemStats() { server.send(200, "application/json", systemStatsToJson()); }
+
+static void httpHardwareStatus() {
+  String s;
+  s.reserve(420);
+  JsonWriterArduino jw(s);
+  const uint8_t state = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
+  jw.boolean("ok", !canHardwareFaultActive());
+  jw.string("boardId", T2CAN_BOARD_ID);
+  jw.string("boardName", T2CAN_BOARD_NAME);
+  jw.string("state", canHardwareBootStateName(state));
+  jw.boolean("txHeld", canTxAdministrativeHold);
+  jw.boolean("mcpReady", mcpReady);
+  jw.boolean("twaiReady", twaiReady);
+  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
+  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
+  jw.finish();
+  server.send(200, "application/json", s);
+}
 
 
 
@@ -6060,6 +6092,7 @@ static void webTask(void *arg) {
   server.on("/api/system/factory-reset", HTTP_POST, httpFactoryReset);
   server.on("/api/system/reset-nvs-keep-ble", HTTP_POST, httpResetNvsPreserveS3xyBle);
   server.on("/api/system/reboot", HTTP_POST, httpRebootT2Can);
+  server.on("/api/hardware/status", HTTP_GET, httpHardwareStatus);
   server.on("/api/wifi/status", HTTP_GET, httpWifiStatus);
   server.on("/api/wifi/apply", HTTP_POST, httpWifiApply);
   server.on("/api/ota/status", HTTP_GET, httpOtaStatus);

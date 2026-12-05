@@ -66,7 +66,7 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-#define FW_VERSION "v3.30.3-douyin-r2"
+#define FW_VERSION "v3.30.3-douyin-r3"
 
 #include "continuous_ap_fsm_pure.h"
 #include "t2can_core_state.h"
@@ -93,11 +93,17 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.println();
-  Serial.println("=== T2CAN ESP32-S3-CAN-2CH ===");
-  Serial.println("CAN_1 TWAI GPIO15/16 = firmware CAN B");
-  Serial.println("CAN_2 XL2515 SPI = firmware CAN A");
+  Serial.printf("=== T2CAN %s ===\n", T2CAN_BOARD_NAME);
+  Serial.printf("BOARD_ID=%s\n", T2CAN_BOARD_ID);
+  Serial.printf("CAN B TWAI TX=%d RX=%d\n", CAN_TX, CAN_RX);
+  Serial.printf("CAN A %s CS=%d INT=%d SCK=%d MOSI=%d MISO=%d CLK=%dMHz\n",
+                T2CAN_CAN_A_CONTROLLER_NAME, MCP2515_CS, MCP2515_INT,
+                MCP2515_SCLK, MCP2515_MOSI, MCP2515_MISO,
+                T2CAN_MCP_CLOCK_MHZ);
   canUsbLoadMode();
-  setCanTxAdministrativeHold(false);
+  // Boot fail-closed. Web/OTA remains available during hardware probing, and
+  // application TX is released only after both controllers and RX tasks exist.
+  setCanTxAdministrativeHold(true);
   delay(100); // Boot settle retained for behavior compatibility; CAN startup is not held here
 
   rtcBootCount++;
@@ -263,8 +269,16 @@ void setup() {
   // Existing per-feature validity gates still control every injection/TX path.
   T2CAN_SERIAL_PRINTLN("Driver-wake power detected. Starting CAN init immediately...");
 
+  // Bring the recovery UI up before touching external CAN hardware. A wrong
+  // profile or disconnected module must never make Wi-Fi/OTA disappear.
+  BaseType_t retWeb = xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, &webTaskHandle, 0);
+  if (retWeb != pdPASS) {
+    T2CAN_SERIAL_PRINTF("Web task creation failed before CAN init: %d\n", retWeb);
+    restartT2CanSafely();
+  }
+
   // ══ Init CAN A (MCP2515) ══
-  T2CAN_SERIAL_PRINTLN("[CAN A] Initializing XL2515...");
+  T2CAN_SERIAL_PRINTF("[CAN A] Initializing %s...\n", T2CAN_CAN_A_CONTROLLER_NAME);
 #if MCP2515_RST >= 0
   pinMode(MCP2515_RST, OUTPUT);
   digitalWrite(MCP2515_RST, HIGH);
@@ -279,10 +293,16 @@ void setup() {
   mcpSpiStarted = true;
 
   if (!mcpInitChecked()) {
-    T2CAN_SERIAL_PRINTLN("[CAN A] XL2515 init failed! Rebooting...");
-    restartT2CanSafely();
+    __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_MCP_FAILED, __ATOMIC_RELEASE);
+    mcpReady = false;
+    twaiReady = false;
+    setCanTxAdministrativeHold(true);
+    T2CAN_SERIAL_PRINTF("[CAN A] %s init failed; Wi-Fi recovery mode remains active.\n",
+                        T2CAN_CAN_A_CONTROLLER_NAME);
+    return;
   }
-  T2CAN_SERIAL_PRINTF("[CAN A] XL2515 ready (500 kbps, clk=%s)\n",
+  T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
+                T2CAN_CAN_A_CONTROLLER_NAME,
                 (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
                 (MCP_CLOCK == MCP_8MHZ)  ? "8MHz" : "20MHz");
 
@@ -301,8 +321,16 @@ void setup() {
   T2CAN_SERIAL_PRINTF("[CAN B] TWAI: %s / %s\n", esp_err_to_name(err1), esp_err_to_name(err2));
 
   if (err1 != ESP_OK || err2 != ESP_OK) {
-    T2CAN_SERIAL_PRINTLN("[CAN B] TWAI init failed! Rebooting...");
-    restartT2CanSafely();
+    if (err2 == ESP_OK) (void)twai_stop();
+    if (err1 == ESP_OK) (void)twai_driver_uninstall();
+    __atomic_store_n(&canHardwareBootState,
+        (uint8_t)(err1 != ESP_OK ? CAN_HW_BOOT_TWAI_INSTALL_FAILED : CAN_HW_BOOT_TWAI_START_FAILED),
+        __ATOMIC_RELEASE);
+    mcpReady = false;
+    twaiReady = false;
+    setCanTxAdministrativeHold(true);
+    T2CAN_SERIAL_PRINTLN("[CAN B] TWAI init failed; Wi-Fi recovery mode remains active.");
+    return;
   }
 
   uint32_t alerts_to_enable = TWAI_ALERT_TX_FAILED | TWAI_ALERT_ERR_PASS |
@@ -339,12 +367,8 @@ void setup() {
 
   T2CAN_SERIAL_PRINTF("[BOOT] CAN RX tasks started at %lu ms\n", (unsigned long)(millis() - bootTime));
 
-  // Start Wi-Fi/web after the CAN receive path is live.
-  BaseType_t retWeb = xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, &webTaskHandle, 0);
-  if (retWeb != pdPASS) {
-    T2CAN_SERIAL_PRINTF("Web task creation failed: %d\n", retWeb);
-    restartT2CanSafely();
-  }
+  __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_READY, __ATOMIC_RELEASE);
+  setCanTxAdministrativeHold(false);
 
   // S3XY BLE task runs independently on core 0. If Bluetooth Master is OFF it
   // never initializes BLEDevice at all. If ON, the mapper remains lazy with no

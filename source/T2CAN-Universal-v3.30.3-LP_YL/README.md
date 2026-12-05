@@ -1,7 +1,20 @@
-# T2CAN 微雪 CAN-2CH 中文抖音开源版 · 修复候选 r1
+# T2CAN 双板型中文抖音开源版 · 修复候选 r3
 
 基于小米 REDMI Book Pro 16 2025 上 2026-12-01 04:04 的 DeepSeek 候选源码。
 上游基准：zhangjunhou/t2can-waveshare-s3-can-2ch，提交 f8d00c23e30de7dea0c83d3447ce113ce53ca1b6。
+
+## 硬件板型
+
+同一套功能源码通过 `T2CAN_BOARD_PROFILE` 生成两套不能混刷的硬件镜像：
+
+| 编译值 | 板型 | CAN A | CAN B |
+|---|---|---|---|
+| `1` | 微雪 ESP32-S3-CAN-2CH 一体板 | XL2515，16 MHz，CS17/INT18，SPI 21/41/42 | TWAI TX15/RX16 |
+| `2` | 微雪 N16R8 分体双 CAN | MCP2515，8 MHz，CS10/INT9，SPI SCK12/MOSI11/MISO13 | TWAI TX15/RX16 + SN65HVD230 |
+
+发布构建必须显式传入板型。Arduino IDE 未传参数时仅为兼容旧工程而默认板型 1；烧录助手不得依赖该默认值。N16R8 的原生 USB 与 CH343 双串口只用于板型识别，实际烧录选择原生 ESP32-S3 USB 端口。
+
+正式运行时先启动 Wi-Fi/Web/OTA，再初始化 CAN。MCP2515/XL2515 或 TWAI 初始化失败时保持 TX 全局锁定，并通过 `/api/hardware/status` 报告故障；不再因为硬件配置错误而让热点消失。
 
 本修复已删除用户维修模式的页面、教程、接口、模块及加载代码。CAN 核心和既有 OTA 停发屏障保持取回时的版本。
 修复新增功能页的弹窗作用域、恢复出厂重复 ID、选择框车型门控、LAB 门控、保存失败回读和定时刷新。
@@ -21,6 +34,17 @@ CAN 接线检测功能已移除。ESP32-S3-CAN-2CH 板卡没有 CANH/CANL 电压
 正式输入为 dashboard_source.html、tools/features.js 与 tools/extension-controls.js。
 安装 tools/requirements-dashboard.txt，运行 python tools/build_dashboard.py，再用 Arduino CLI 编译。
 勿使用旧 tmp-build 的脚本覆盖正式输入。
+
+## 双板型编译
+
+两次编译使用相同 FQBN、分区与功能源码，只改变 `compiler.cpp.extra_flags`：
+
+```text
+微雪一体板：-DT2CAN_BOARD_PROFILE=1
+N16R8 分体板：-DT2CAN_BOARD_PROFILE=2
+```
+
+发布包分别保留 OTA 应用镜像和 16 MiB merged 全量镜像。两种板型的分区表相同，但应用镜像不同，不能仅按文件大小选择。
 
 ## 验证边界
 

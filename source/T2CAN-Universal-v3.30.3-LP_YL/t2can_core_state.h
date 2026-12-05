@@ -119,6 +119,32 @@ static unsigned long bootTime = 0;
 static unsigned long canInitTime = 0;
 static volatile bool twaiReady = false;
 static volatile bool mcpReady = false;
+
+enum CanHardwareBootState : uint8_t {
+  CAN_HW_BOOT_PENDING = 0,
+  CAN_HW_BOOT_READY = 1,
+  CAN_HW_BOOT_MCP_FAILED = 2,
+  CAN_HW_BOOT_TWAI_INSTALL_FAILED = 3,
+  CAN_HW_BOOT_TWAI_START_FAILED = 4
+};
+
+static volatile uint8_t canHardwareBootState = CAN_HW_BOOT_PENDING;
+
+static inline bool canHardwareFaultActive() {
+  const uint8_t state = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
+  return state != CAN_HW_BOOT_PENDING && state != CAN_HW_BOOT_READY;
+}
+
+static inline const char *canHardwareBootStateName(uint8_t state) {
+  switch (state) {
+    case CAN_HW_BOOT_PENDING: return "PENDING";
+    case CAN_HW_BOOT_READY: return "READY";
+    case CAN_HW_BOOT_MCP_FAILED: return "MCP2515_INIT_FAILED";
+    case CAN_HW_BOOT_TWAI_INSTALL_FAILED: return "TWAI_INSTALL_FAILED";
+    case CAN_HW_BOOT_TWAI_START_FAILED: return "TWAI_START_FAILED";
+    default: return "UNKNOWN";
+  }
+}
 static volatile unsigned long lastCanFrameMs = 0;
 static volatile uint32_t canBeat = 0;
 static volatile uint32_t canARxCount = 0;
