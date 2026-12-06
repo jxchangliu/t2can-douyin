@@ -1,11 +1,11 @@
 [
   {
     "path": "README.md",
-    "sha256": "fabbb97c514c4398c59ad44167d87a16e8ce87ee30eaefb3dfc3dac921b716c1"
+    "sha256": "04b70a86be6164452b24393a7d880a24b0ff18350d2d797b549f16f2f09a99ac"
   },
   {
     "path": "T2CAN-Universal-v3.30.3-LP_YL.ino",
-    "sha256": "cd06efa93bc4589d511fb0dfe09630b6625187acc975e11138326c03172c819e"
+    "sha256": "41842aa543118c61cea0ae2c80cd82348aac1295d5f7d32a8d792c049bd13a98"
   },
   {
     "path": "ap_display_hold_pure.h",
@@ -121,7 +121,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "c029916e6a874c8c9c01c3b44bc38e4ea82c3b759acfa46b9884f1f36db6be99"
+    "sha256": "6f5264a8cdaad9394787d2fc6e40c39fc62e111a87a6d900cd73136510b50f2d"
   },
   {
     "path": "disclaimer.h",
@@ -165,7 +165,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "9121420dc7b1cad2391f72d6d3667838003a796de02831b0ff0cdbd72861f558"
+    "sha256": "49639f9c573770618d5da217957f6344db3261f43aa6a3d355e6ec2c07b4c6cf"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -349,6 +349,6 @@
   },
   {
     "path": "web_api.h",
-    "sha256": "213f2edab6f2284357372233f6074a69e567f7feb5956be7ee771cd9da98e9ba"
+    "sha256": "cd316c1c8e44d2373410aa0146a0e1d7e61b17c0b3c4d7b69e14e6e096a334ac"
   }
 ]

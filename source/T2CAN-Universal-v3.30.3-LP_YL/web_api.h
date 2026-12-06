@@ -1106,6 +1106,8 @@ struct CanTrafficUiSnapshot {
   uint32_t twaiLastMs;
   uint32_t mcpAgeMs;
   uint32_t twaiAgeMs;
+  uint32_t mcpCount;
+  uint32_t twaiCount;
 };
 
 static CanTrafficUiSnapshot canTrafficUiSnapshot() {
@@ -1121,6 +1123,8 @@ static CanTrafficUiSnapshot canTrafficUiSnapshot() {
   t.twaiAgeMs = t.twaiSeen ? (uint32_t)(now - lastB) : 0;
   t.mcpOnline = t.mcpSeen && t.mcpAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
   t.twaiOnline = t.twaiSeen && t.twaiAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
+  t.mcpCount = __atomic_load_n(&canARxCount, __ATOMIC_RELAXED);
+  t.twaiCount = __atomic_load_n(&canBRxCount, __ATOMIC_RELAXED);
   return t;
 }
 
@@ -1135,9 +1139,11 @@ static String canTrafficStatsToJson() {
   jw.boolean("mcpTrafficSeen", t.mcpSeen);
   jw.boolean("mcpTrafficOnline", t.mcpOnline);
   jw.u32("mcpTrafficAgeMs", t.mcpAgeMs);
+  jw.u32("mcpRxCount", t.mcpCount);
   jw.boolean("twaiTrafficSeen", t.twaiSeen);
   jw.boolean("twaiTrafficOnline", t.twaiOnline);
   jw.u32("twaiTrafficAgeMs", t.twaiAgeMs);
+  jw.u32("twaiRxCount", t.twaiCount);
   jw.u32("trafficFreshMs", CAN_TRAFFIC_UI_FRESH_MS);
   jw.u32("mcpRxOverflowCount", overflowCount);
   jw.u32("mcpRxOverflowLastAgeMs", overflowLastMs ? millis() - overflowLastMs : 999999UL);
@@ -5343,7 +5349,7 @@ static String homeFastSnapshotToJson() {
   twai_status_info_t twaiHome = {};
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
-  String j; j.reserve(820);
+  String j; j.reserve(900);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5376,9 +5382,11 @@ static String homeFastSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
+  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
+  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
   jw.beginObject("r79");
   jw.string("txState", r79RuntimeStateName(r79RuntimeLocal.state));
@@ -5687,7 +5695,7 @@ static String homeSnapshotToJson() {
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
   String j;
-  j.reserve(1550);
+  j.reserve(1640);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5747,9 +5755,11 @@ static String homeSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
+  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
+  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
 
   jw.beginObject("r79");

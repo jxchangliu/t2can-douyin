@@ -1,4 +1,4 @@
-# T2CAN 双板型中文抖音开源版 · 修复候选 r6
+# T2CAN 双板型中文抖音开源版 · 修复候选 r7
 
 基于小米 REDMI Book Pro 16 2025 上 2026-12-01 04:04 的 DeepSeek 候选源码。
 上游基准：zhangjunhou/t2can-waveshare-s3-can-2ch，提交 f8d00c23e30de7dea0c83d3447ce113ce53ca1b6。
@@ -17,6 +17,8 @@
 正式运行时先启动 Wi-Fi/Web/OTA，再初始化 CAN。MCP2515/XL2515 或 TWAI 初始化失败时保持 TX 全局锁定，并通过 `/api/hardware/status` 报告故障；不再因为硬件配置错误而让热点消失。
 
 N16R8 分体板在上电或运行中重新初始化时，如果外置 MCP2515 启动失败，原生 TWAI 可继续以 500 kbps 硬件只听模式接收 CAN B。单路模式保持应用发送锁定，仅记录原始帧。USB 日志可用 `LOGGER HARDWARE` 查看控制器状态及 MCP 失败阶段，并用 `LOGGER START PASSIVE` 开始采集。分体板的 GPIO9–13 仅供外置 CAN 控制器使用。
+
+首页 CAN A / CAN B 状态同时显示实际接收帧率。帧率由累计接收计数在相邻页面快照之间计算；1.5 秒内没有新帧时仍按现有在线规则显示暂无数据。
 
 设备网页的「设置 → 关于」提供项目自有购买入口 `https://install.url002.cn/buy/`。该页面用于查看两种板型、购买前确认事项、公开源码和购买咨询方式；固件功能与开源许可不因硬件购买入口改变。
 

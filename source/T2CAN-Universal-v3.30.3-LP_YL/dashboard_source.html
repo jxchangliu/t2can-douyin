@@ -1875,6 +1875,17 @@ $('otaUpload').onclick=async()=>{
 
 let pageSnapshotBusy=false;
 async function fetchPageSnapshot(group){if(pageSnapshotBusy)return null;pageSnapshotBusy=true;try{return await jget('/api/snapshot?groups='+encodeURIComponent(group))}catch(e){return null}finally{pageSnapshotBusy=false}}
+const canTrafficRateState={mcp:{count:null,at:0,rate:null},twai:{count:null,at:0,rate:null}};
+function canTrafficRate(key,count){
+  const state=canTrafficRateState[key],now=Date.now(),next=Number(count);
+  if(!state||!Number.isFinite(next)||next<0)return null;
+  if(state.count!==null){
+    const elapsed=now-state.at;
+    const delta=next>=state.count?next-state.count:(0x100000000-state.count)+next;
+    state.rate=elapsed>0&&elapsed<=5000?delta*1000/elapsed:null;
+  }
+  state.count=next;state.at=now;return state.rate;
+}
 function renderHomeFast(s){
   const n=s?.nag||{},b=s?.blink||{},sum=s?.summon||{},t=s?.cantraffic||{},r=s?.r79||{};
   // HOME-only fast telemetry. Never mutates hidden Settings/LAB/feature-panel DOM.
@@ -1888,8 +1899,8 @@ function renderHomeFast(s){
 
   const bState=['已停止','运行中','总线故障','正在恢复'][sum.canState]||String(sum.canState??'—');$('canBBadge').textContent=bState;$('canBBadge').className='badge '+(sum.canState===1?'good':sum.canState===2?'bad':'warn');
 
-  const renderTraffic=(valueId,ageId,nameId,badgeId,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',roleName={PARTY:'车身功能',BODY:'车身控制',VH:'车辆控制',CHASSIS:'底盘控制'}[String(role).toUpperCase()]||'',badge=$(badgeId)?.textContent||'—';seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?'通信正常':seen?'暂无数据':'等待数据';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"暂未收到车辆数据":((roleName?roleName+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 前收到数据":" 前收到最后一条数据"))};
-  renderTraffic('canATraffic','canAAge','homeCanAName','canABadge',t.mcpTrafficSeen,t.mcpTrafficOnline,t.mcpTrafficAgeMs);renderTraffic('canBTraffic','canBAge','homeCanBName','canBBadge',t.twaiTrafficSeen,t.twaiTrafficOnline,t.twaiTrafficAgeMs);
+  const renderTraffic=(valueId,ageId,nameId,badgeId,rateKey,count,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',roleName={PARTY:'车身功能',BODY:'车身控制',VH:'车辆控制',CHASSIS:'底盘控制'}[String(role).toUpperCase()]||'',badge=$(badgeId)?.textContent||'—',rate=canTrafficRate(rateKey,count);seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?(rate===null?'通信正常':rate.toFixed(rate>=100?0:1)+' 帧/秒'):seen?'暂无数据':'等待数据';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"暂未收到车辆数据":((roleName?roleName+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 前收到数据":" 前收到最后一条数据"))};
+  renderTraffic('canATraffic','canAAge','homeCanAName','canABadge','mcp',t.mcpRxCount,t.mcpTrafficSeen,t.mcpTrafficOnline,t.mcpTrafficAgeMs);renderTraffic('canBTraffic','canBAge','homeCanBName','canBBadge','twai',t.twaiRxCount,t.twaiTrafficSeen,t.twaiTrafficOnline,t.twaiTrafficAgeMs);
 
   renderR79Summary(r);
 }
