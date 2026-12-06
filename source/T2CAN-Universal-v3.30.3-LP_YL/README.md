@@ -1,7 +1,12 @@
-# T2CAN 微雪 CAN-2CH 中文抖音开源版 · 修复候选 r1
+# T2CAN 双板型中文抖音开源版 · DIY 硬件移植 r3
 
 基于小米 REDMI Book Pro 16 2025 上 2026-12-01 04:04 的 DeepSeek 候选源码。
 上游基准：zhangjunhou/t2can-waveshare-s3-can-2ch，提交 f8d00c23e30de7dea0c83d3447ce113ce53ca1b6。
+
+同一套功能源码通过 `T2CAN_BOARD_PROFILE` 生成两套镜像。板型 1 保留微雪
+ESP32-S3-CAN-2CH 一体板接线。板型 2 使用
+`luckyanymay/t2can-universal-diy` 的 N16R8-M 8 MHz 接法。移植范围和旧改动
+清单见 [N16R8-DIY-PORT.md](N16R8-DIY-PORT.md)。
 
 本修复已删除用户维修模式的页面、教程、接口、模块及加载代码。CAN 核心和既有 OTA 停发屏障保持取回时的版本。
 修复新增功能页的弹窗作用域、恢复出厂重复 ID、选择框车型门控、LAB 门控、保存失败回读和定时刷新。

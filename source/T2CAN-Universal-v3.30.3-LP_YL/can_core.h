@@ -137,9 +137,17 @@ static const char* resetReasonName(esp_reset_reason_t r) {
 // MCP2515 GLOBALS
 // ═══════════════════════════════════════════════════════════════
 
+#if T2CAN_MCP_CLOCK_MHZ == 8
+static constexpr CAN_CLOCK MCP_CLOCK = MCP_8MHZ;
+#elif T2CAN_MCP_CLOCK_MHZ == 16
 static constexpr CAN_CLOCK MCP_CLOCK = MCP_16MHZ;
+#elif T2CAN_MCP_CLOCK_MHZ == 20
+static constexpr CAN_CLOCK MCP_CLOCK = MCP_20MHZ;
+#else
+#error "Unsupported T2CAN_MCP_CLOCK_MHZ"
+#endif
 
-static constexpr uint32_t MCP_SPI_HZ = 10000000;
+static constexpr uint32_t MCP_SPI_HZ = T2CAN_MCP_SPI_HZ;
 
 static constexpr uint8_t MCP_RX_BUDGET = 32;
 

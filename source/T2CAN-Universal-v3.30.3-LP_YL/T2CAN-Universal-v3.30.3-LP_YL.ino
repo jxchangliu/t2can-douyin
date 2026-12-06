@@ -66,7 +66,7 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-#define FW_VERSION "v3.30.3-douyin-r2"
+#define FW_VERSION "v3.30.3-douyin-r3-diy1"
 
 #include "continuous_ap_fsm_pure.h"
 #include "t2can_core_state.h"
@@ -93,9 +93,13 @@ void setup() {
   Serial.begin(115200);
   delay(300);
   Serial.println();
-  Serial.println("=== T2CAN ESP32-S3-CAN-2CH ===");
-  Serial.println("CAN_1 TWAI GPIO15/16 = firmware CAN B");
-  Serial.println("CAN_2 XL2515 SPI = firmware CAN A");
+  Serial.printf("=== T2CAN %s ===\n", T2CAN_BOARD_NAME);
+  Serial.printf("BOARD_ID=%s\n", T2CAN_BOARD_ID);
+  Serial.printf("CAN B TWAI TX=%d RX=%d\n", CAN_TX, CAN_RX);
+  Serial.printf("CAN A %s CS=%d RST=%d SCK=%d MOSI=%d MISO=%d CLK=%dMHz\n",
+                T2CAN_CAN_A_CONTROLLER_NAME, MCP2515_CS, MCP2515_RST,
+                MCP2515_SCLK, MCP2515_MOSI, MCP2515_MISO,
+                T2CAN_MCP_CLOCK_MHZ);
   canUsbLoadMode();
   setCanTxAdministrativeHold(false);
   delay(100); // Boot settle retained for behavior compatibility; CAN startup is not held here
@@ -264,7 +268,7 @@ void setup() {
   T2CAN_SERIAL_PRINTLN("Driver-wake power detected. Starting CAN init immediately...");
 
   // ══ Init CAN A (MCP2515) ══
-  T2CAN_SERIAL_PRINTLN("[CAN A] Initializing XL2515...");
+  T2CAN_SERIAL_PRINTF("[CAN A] Initializing %s...\n", T2CAN_CAN_A_CONTROLLER_NAME);
 #if MCP2515_RST >= 0
   pinMode(MCP2515_RST, OUTPUT);
   digitalWrite(MCP2515_RST, HIGH);
@@ -279,10 +283,12 @@ void setup() {
   mcpSpiStarted = true;
 
   if (!mcpInitChecked()) {
-    T2CAN_SERIAL_PRINTLN("[CAN A] XL2515 init failed! Rebooting...");
+    T2CAN_SERIAL_PRINTF("[CAN A] %s init failed! Rebooting...\n",
+                        T2CAN_CAN_A_CONTROLLER_NAME);
     restartT2CanSafely();
   }
-  T2CAN_SERIAL_PRINTF("[CAN A] XL2515 ready (500 kbps, clk=%s)\n",
+  T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
+                T2CAN_CAN_A_CONTROLLER_NAME,
                 (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
                 (MCP_CLOCK == MCP_8MHZ)  ? "8MHz" : "20MHz");
 
