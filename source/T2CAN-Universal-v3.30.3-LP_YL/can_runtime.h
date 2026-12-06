@@ -1434,31 +1434,27 @@ static void canSupervisorTask(void* arg) {
         requestCanSubsystemRestart(CAN_SUP_HARD_STALE, CAN_REC_TASK_HEARTBEAT_TIMEOUT);
       }
 
-      const uint32_t lastA = lastCanAFrameMs;
-      const uint32_t lastB = lastCanBFrameMs;
-      const uint32_t sampleMs = (uint32_t)millis();
-      const bool aFresh = recoveryFresh(sampleMs, lastA, RECOVERY_BUS_FRESH_MS);
-      const bool bFresh = recoveryFresh(sampleMs, lastB, RECOVERY_BUS_FRESH_MS);
-      const bool anyFresh = aFresh || bFresh;
-      const CanTrafficPhase phase = canTrafficPhase(canUsbPassive(), recoveryEverBothActive,
-                                                   aFresh, bFresh);
+      bool aFresh = recoveryFresh(now, lastCanAFrameMs, RECOVERY_BUS_FRESH_MS);
+      bool bFresh = recoveryFresh(now, lastCanBFrameMs, RECOVERY_BUS_FRESH_MS);
+      bool bothFresh = aFresh && bFresh;
+      bool anyFresh = aFresh || bFresh;
 
-      if (phase == CanTrafficPhase::WaitForTraffic) {
-        // Healthy receivers can wait independently for their first frames.
+      if (canUsbPassive()) {
+        // A single connected bus or sleeping vehicle is normal in survey mode.
         recoveryOneBusStaleStartMs = 0;
         recoveryWakeAcquireStartMs = 0;
-      } else if (phase == CanTrafficPhase::BothActive) {
+      } else if (bothFresh) {
         if (!recoveryEverBothActive || recoverySleeping || recoveryWakeAcquireStartMs != 0) {
           T2CAN_SERIAL_PRINTLN("[CAN SUP] CAN A+B active");
         }
-        recordFirstActiveCanPair();
+        recoveryEverBothActive = true;
         recoverySleeping = false;
         recoveryWakeAcquireStartMs = 0;
         recoveryOneBusStaleStartMs = 0;
         recoveryLastBothActiveMs = now;
         recoveryColdRetryCount = 0;
         recoveryColdRetriesExhausted = false;
-      } else if (phase == CanTrafficPhase::MonitorEstablishedSession) {
+      } else if (recoveryEverBothActive) {
         // Once a real active session has been observed, both buses going quiet
         // together is treated as normal Tesla sleep, never as a CAN failure.
         if (!anyFresh) {

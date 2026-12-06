@@ -1,7 +1,5 @@
 #pragma once
 
-#include "can_traffic_supervision.h"
-
 // BOOT CAPTURE / CAN CORE / NAG
 // Kept in the same translation unit to preserve proven runtime behavior.
 
@@ -351,9 +349,7 @@ static void canATraceReset() {
   canAMcpBusOffCount = 0;
 }
 
-// Only the supervisor records the first RX pair, under the TX barrier mutex.
-static bool recoveryEverBothActive = false;
-static volatile bool canTxAdministrativeHold = canStartupTxHold(false);
+static volatile bool canTxAdministrativeHold = false;
 static bool canTxAdministrativeRequested = false;
 static volatile bool canSubsystemBusy = false;
 // Sticky until reboot: configuration handlers cannot release maintenance hold.
@@ -370,22 +366,7 @@ static bool canMaintenanceActive() {
 // Update under the same mutex as every application TX enqueue.
 static void refreshCanTxHoldLocked() {
   canTxAdministrativeHold = canTxAdministrativeRequested || canSubsystemBusy ||
-                            canMaintenanceActive() || canUsbTxHeld() ||
-                            canStartupTxHold(recoveryEverBothActive);
-}
-
-static void recordFirstActiveCanPair() {
-  if (recoveryEverBothActive) return;
-  if (!canTxBarrierMutex || xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
-    return;
-  if (canStartupTxHold(recoveryEverBothActive)) {
-    // Discard work authorized before the second receiver came online.
-    canTxBarrierInvalidatePreservePure(canTxBarrierState, 0);
-    __atomic_store_n(&canTxFreshMaskFast, 0, __ATOMIC_RELEASE);
-  }
-  recoveryEverBothActive = true;
-  refreshCanTxHoldLocked();
-  xSemaphoreGive(canTxBarrierMutex);
+                            canMaintenanceActive() || canUsbTxHeld();
 }
 
 static void setCanSubsystemBusy(bool busy) {
@@ -784,6 +765,7 @@ static CanTwaiErrorAlertWindow canTwaiErrorAlertWindow = {};
 static CanTwaiBusOffAlertEvidence canTwaiBusOffAlertEvidence = {};
 
 static bool mcpSpiStarted = false;
+static bool recoveryEverBothActive = false;
 static bool recoverySleeping = false;
 static uint32_t recoveryWakeAcquireStartMs = 0;
 static uint32_t recoveryOneBusStaleStartMs = 0;
