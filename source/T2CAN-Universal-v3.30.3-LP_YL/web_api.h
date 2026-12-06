@@ -1106,8 +1106,6 @@ struct CanTrafficUiSnapshot {
   uint32_t twaiLastMs;
   uint32_t mcpAgeMs;
   uint32_t twaiAgeMs;
-  uint32_t mcpCount;
-  uint32_t twaiCount;
 };
 
 static CanTrafficUiSnapshot canTrafficUiSnapshot() {
@@ -1123,8 +1121,6 @@ static CanTrafficUiSnapshot canTrafficUiSnapshot() {
   t.twaiAgeMs = t.twaiSeen ? (uint32_t)(now - lastB) : 0;
   t.mcpOnline = t.mcpSeen && t.mcpAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
   t.twaiOnline = t.twaiSeen && t.twaiAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
-  t.mcpCount = __atomic_load_n(&canARxCount, __ATOMIC_RELAXED);
-  t.twaiCount = __atomic_load_n(&canBRxCount, __ATOMIC_RELAXED);
   return t;
 }
 
@@ -1139,11 +1135,9 @@ static String canTrafficStatsToJson() {
   jw.boolean("mcpTrafficSeen", t.mcpSeen);
   jw.boolean("mcpTrafficOnline", t.mcpOnline);
   jw.u32("mcpTrafficAgeMs", t.mcpAgeMs);
-  jw.u32("mcpRxCount", t.mcpCount);
   jw.boolean("twaiTrafficSeen", t.twaiSeen);
   jw.boolean("twaiTrafficOnline", t.twaiOnline);
   jw.u32("twaiTrafficAgeMs", t.twaiAgeMs);
-  jw.u32("twaiRxCount", t.twaiCount);
   jw.u32("trafficFreshMs", CAN_TRAFFIC_UI_FRESH_MS);
   jw.u32("mcpRxOverflowCount", overflowCount);
   jw.u32("mcpRxOverflowLastAgeMs", overflowLastMs ? millis() - overflowLastMs : 999999UL);
@@ -1204,20 +1198,6 @@ static String systemStatsToJson() {
   const bool canBRecordCurrent =
       canBusOffPersistenceBoot[1] == CAN_BUS_OFF_BOOT_CURRENT;
   jw.string("fwVersion", FW_VERSION);
-  jw.string("boardId", T2CAN_BOARD_ID);
-  jw.string("boardName", T2CAN_BOARD_NAME);
-  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
-  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
-  jw.u32("mcpCs", (uint32_t)MCP2515_CS);
-  jw.u32("mcpInt", (uint32_t)MCP2515_INT);
-  jw.u32("mcpSck", (uint32_t)MCP2515_SCLK);
-  jw.u32("mcpMosi", (uint32_t)MCP2515_MOSI);
-  jw.u32("mcpMiso", (uint32_t)MCP2515_MISO);
-  jw.u32("twaiTx", (uint32_t)CAN_TX);
-  jw.u32("twaiRx", (uint32_t)CAN_RX);
-  const uint8_t hardwareBootState = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
-  jw.string("hardwareBootState", canHardwareBootStateName(hardwareBootState));
-  jw.boolean("hardwareSafeMode", canHardwareFaultActive());
   jw.u32("freeHeap", freeHeap);
   jw.u32("minFreeHeap", minFreeHeap);
   jw.u32("largestHeapBlock", largestHeapBlock);
@@ -2944,24 +2924,6 @@ static void httpDriverMonitorCsv() {
 }
 
 static void httpSystemStats() { server.send(200, "application/json", systemStatsToJson()); }
-
-static void httpHardwareStatus() {
-  String s;
-  s.reserve(420);
-  JsonWriterArduino jw(s);
-  const uint8_t state = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
-  jw.boolean("ok", !canHardwareFaultActive());
-  jw.string("boardId", T2CAN_BOARD_ID);
-  jw.string("boardName", T2CAN_BOARD_NAME);
-  jw.string("state", canHardwareBootStateName(state));
-  jw.boolean("txHeld", canTxAdministrativeHold);
-  jw.boolean("mcpReady", mcpReady);
-  jw.boolean("twaiReady", twaiReady);
-  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
-  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
-  jw.finish();
-  server.send(200, "application/json", s);
-}
 
 
 
@@ -5349,7 +5311,7 @@ static String homeFastSnapshotToJson() {
   twai_status_info_t twaiHome = {};
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
-  String j; j.reserve(900);
+  String j; j.reserve(820);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5382,11 +5344,9 @@ static String homeFastSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
-  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
-  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
   jw.beginObject("r79");
   jw.string("txState", r79RuntimeStateName(r79RuntimeLocal.state));
@@ -5695,7 +5655,7 @@ static String homeSnapshotToJson() {
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
   String j;
-  j.reserve(1640);
+  j.reserve(1550);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5755,11 +5715,9 @@ static String homeSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
-  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
-  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
 
   jw.beginObject("r79");
@@ -6102,7 +6060,6 @@ static void webTask(void *arg) {
   server.on("/api/system/factory-reset", HTTP_POST, httpFactoryReset);
   server.on("/api/system/reset-nvs-keep-ble", HTTP_POST, httpResetNvsPreserveS3xyBle);
   server.on("/api/system/reboot", HTTP_POST, httpRebootT2Can);
-  server.on("/api/hardware/status", HTTP_GET, httpHardwareStatus);
   server.on("/api/wifi/status", HTTP_GET, httpWifiStatus);
   server.on("/api/wifi/apply", HTTP_POST, httpWifiApply);
   server.on("/api/ota/status", HTTP_GET, httpOtaStatus);
