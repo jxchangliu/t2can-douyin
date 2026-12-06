@@ -69,16 +69,6 @@ static void canUsbTask(void *) {
         length = (size_t)snprintf(line, sizeof(line), "@ERROR,command_too_long\n");
       } else if (strcmp(command, "LOGGER HELLO") == 0) {
         length = (size_t)snprintf(line, sizeof(line), "@HELLO,1,%s\n", FW_VERSION);
-      } else if (strcmp(command, "LOGGER HARDWARE") == 0) {
-        twai_status_info_t hwStatus = {};
-        const bool twaiRunning = twai_get_status_info(&hwStatus) == ESP_OK &&
-                                 hwStatus.state == TWAI_STATE_RUNNING;
-        const uint8_t bootState = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
-        length = (size_t)snprintf(line, sizeof(line), "@HW,%s,%u,%u,%u,%u,%s\n",
-            canHardwareBootStateName(bootState), mcpReady ? 1U : 0U,
-            twaiReady ? 1U : 0U, canTxAdministrativeHold ? 1U : 0U,
-            twaiRunning ? 1U : 0U,
-            __atomic_load_n(&lastMcpInitResult, __ATOMIC_ACQUIRE));
       } else if (strcmp(command, "LOGGER START PASSIVE") == 0 ||
                  strcmp(command, "LOGGER START ACTIVE") == 0) {
         bool active; size_t pending;
