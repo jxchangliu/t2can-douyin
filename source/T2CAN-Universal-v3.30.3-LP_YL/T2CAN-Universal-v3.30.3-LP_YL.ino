@@ -66,7 +66,7 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-#define FW_VERSION "v3.30.3-douyin-r4"
+#define FW_VERSION "v3.30.3-douyin-r6"
 
 #include "continuous_ap_fsm_pure.h"
 #include "t2can_core_state.h"
@@ -279,32 +279,22 @@ void setup() {
 
   // ══ Init CAN A (MCP2515) ══
   T2CAN_SERIAL_PRINTF("[CAN A] Initializing %s...\n", T2CAN_CAN_A_CONTROLLER_NAME);
-#if MCP2515_RST >= 0
-  pinMode(MCP2515_RST, OUTPUT);
-  digitalWrite(MCP2515_RST, HIGH);
-  delay(1);
-  digitalWrite(MCP2515_RST, LOW);
-  delay(2);
-  digitalWrite(MCP2515_RST, HIGH);
-  delay(2);
-#endif
-
-  SPI.begin(MCP2515_SCLK, MCP2515_MISO, MCP2515_MOSI, MCP2515_CS);
-  mcpSpiStarted = true;
-
-  if (!mcpInitChecked()) {
-    __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_MCP_FAILED, __ATOMIC_RELEASE);
-    mcpReady = false;
-    twaiReady = false;
-    setCanTxAdministrativeHold(true);
+  const bool mcpBootReady = recoveryMcpColdInit();
+  if (mcpBootReady) {
+    T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
+                  T2CAN_CAN_A_CONTROLLER_NAME,
+                  (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
+                  (MCP_CLOCK == MCP_8MHZ) ? "8MHz" : "20MHz");
+  } else {
     T2CAN_SERIAL_PRINTF("[CAN A] %s init failed; Wi-Fi recovery mode remains active.\n",
                         T2CAN_CAN_A_CONTROLLER_NAME);
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+    canSelectTwaiOnlyPassive();
+#else
+    __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_MCP_FAILED, __ATOMIC_RELEASE);
     return;
+#endif
   }
-  T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
-                T2CAN_CAN_A_CONTROLLER_NAME,
-                (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
-                (MCP_CLOCK == MCP_8MHZ)  ? "8MHz" : "20MHz");
 
   // ══ Init CAN B (TWAI) ══
   T2CAN_SERIAL_PRINTLN("[CAN B] Initializing TWAI...");
@@ -317,7 +307,7 @@ void setup() {
   twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
 
   esp_err_t err1 = twai_driver_install(&g, &t, &f);
-  esp_err_t err2 = twai_start();
+  esp_err_t err2 = err1 == ESP_OK ? twai_start() : ESP_ERR_INVALID_STATE;
   T2CAN_SERIAL_PRINTF("[CAN B] TWAI: %s / %s\n", esp_err_to_name(err1), esp_err_to_name(err2));
 
   if (err1 != ESP_OK || err2 != ESP_OK) {
@@ -330,6 +320,9 @@ void setup() {
     twaiReady = false;
     setCanTxAdministrativeHold(true);
     T2CAN_SERIAL_PRINTLN("[CAN B] TWAI init failed; Wi-Fi recovery mode remains active.");
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+    canUsbStartTask();
+#endif
     return;
   }
 
@@ -344,6 +337,17 @@ void setup() {
   canInitTime = millis();
   twaiReady = true;
   bootCaptureMarkOnce(&bootCapCanInitDoneMs);
+
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+  if (!mcpBootReady) {
+    if (canStartTwaiOnlyPassiveTask()) {
+      bootCaptureMarkOnce(&bootCapCanTasksStartedMs);
+      __atomic_fetch_add(&canUsbControllerEpoch, 1U, __ATOMIC_RELAXED);
+    }
+    canUsbStartTask();
+    return;
+  }
+#endif
 
   // Start CAN tasks immediately after both controllers are ready/running.
   BaseType_t retMcp = xTaskCreatePinnedToCore(canTaskMcp, "canA", 8192, nullptr, 5, &canTaskMcpHandle, 1);
