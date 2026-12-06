@@ -334,7 +334,7 @@ static void requestCanSubsystemRestart(uint8_t reason, uint8_t diagReason);
 static bool recoveryMcpColdInit();
 static bool recoveryTwaiInstallFresh();
 static bool recoveryTwaiFullReinit();
-static void recoveryStopCanTasks();
+static bool recoveryStopCanTasks(uint32_t timeoutMs);
 static bool recoveryStartCanTasks();
 static bool recoveryHardReinitialize(uint8_t reason, uint8_t diagReason);
 static void canSupervisorTask(void* arg);

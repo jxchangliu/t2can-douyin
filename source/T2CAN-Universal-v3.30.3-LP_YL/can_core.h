@@ -351,6 +351,7 @@ static void canATraceReset() {
 
 static volatile bool canTxAdministrativeHold = false;
 static bool canTxAdministrativeRequested = false;
+static volatile bool canSubsystemBusy = false;
 // Sticky until reboot: configuration handlers cannot release maintenance hold.
 static bool canMaintenanceRequested = false;
 static bool canMaintenanceSupervisorParked = false;
@@ -362,6 +363,20 @@ static bool canMaintenanceActive() {
   return __atomic_load_n(&canMaintenanceRequested, __ATOMIC_ACQUIRE);
 }
 
+// Update under the same mutex as every application TX enqueue.
+static void refreshCanTxHoldLocked() {
+  canTxAdministrativeHold = canTxAdministrativeRequested || canSubsystemBusy ||
+                            canMaintenanceActive() || canUsbTxHeld();
+}
+
+static void setCanSubsystemBusy(bool busy) {
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
+    return;
+  canSubsystemBusy = busy;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
+}
+
 // Administrative TX hold used by profile/reset/feature transitions.
 // Take the same barrier mutex used by all application TX paths so enabling
 // the hold waits for any in-flight application send to leave the critical
@@ -370,16 +385,11 @@ static bool canMaintenanceActive() {
 // cross an active hold. Disabling resumes the existing epoch/freshness state;
 // callers that require invalidation explicitly invoke the recovery barrier.
 static void setCanTxAdministrativeHold(bool hold) {
-  if (!canTxBarrierMutex) {
-    canTxAdministrativeRequested = hold;
-    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
     return;
-  }
-  if (xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) == pdTRUE) {
-    canTxAdministrativeRequested = hold;
-    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
-    xSemaphoreGive(canTxBarrierMutex);
-  }
+  canTxAdministrativeRequested = hold;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
 }
 
 static esp_err_t canTxTwaiTransmitWithMaskTagged(
@@ -682,7 +692,6 @@ struct CanTwaiBusOffAlertEvidence {
 
 static portMUX_TYPE canRecoveryMux = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint8_t canSupervisorCommand = CAN_SUP_NONE;
-static volatile bool canSubsystemBusy = false;
 static volatile bool canTasksStopping = false;
 static volatile bool canTaskMcpQuiesced = false;
 static volatile bool canTaskTwaiQuiesced = false;
