@@ -1,7 +1,11 @@
-# T2CAN 双板型中文抖音开源版 · 修复候选 r7
+# T2CAN 双板型中文抖音开源版 · 修复候选 r8
 
 基于小米 REDMI Book Pro 16 2025 上 2026-12-01 04:04 的 DeepSeek 候选源码。
 上游基准：zhangjunhou/t2can-waveshare-s3-can-2ch，提交 f8d00c23e30de7dea0c83d3447ce113ce53ca1b6。
+
+N16R8 分体板的两个控制器启动成功后，各自等待和统计收到的报文。冷启动时，即使只有一路有流量，两个接收任务也持续运行。首次同时观察到两路有效流量前，应用发送保持锁定。
+
+微雪一体板示例通过 `CAN2_Init()` 启动外置 XL2515，通过 `CAN_Init()` 启动内置 TWAI。分体板使用下表中 MCP2515 的 8 MHz 晶振和对应的 SPI 管脚。[微雪官方双 CAN 启动源码](https://github.com/waveshareteam/ESP32-S3-CAN-2CH/blob/a405baa25a2459a37790b6602a3f13507856d363/examples/Arduino-v3.2.1/01_WIFI_AP/01_WIFI_AP.ino#L18-L19)
 
 ## 硬件板型
 
