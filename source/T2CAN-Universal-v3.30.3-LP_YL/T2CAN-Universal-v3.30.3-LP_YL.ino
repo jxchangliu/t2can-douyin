@@ -65,8 +65,12 @@
 #include "fixed_point_pure.h"
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
+#include "boot_guard_pure.h"
+#include "summon_range_unlock_pure.h"
+#include "can_pin_autodetect_pure.h"
 
-#define FW_VERSION "v3.30.3-douyin-r3-diy1"
+#define T2CAN_RELEASE_VERSION_PREFIX "v3.30.3-douyin-r"
+#define FW_VERSION "v3.30.3-douyin-r15-wifi"
 
 #include "continuous_ap_fsm_pure.h"
 #include "t2can_core_state.h"
@@ -76,6 +80,7 @@
 #include "driver_monitor_capture.h"
 #include "s3xy_ble.h"
 #include "can_core.h"
+#include "can_pin_autodetect.h"
 #include "can_busoff_persistence.h"
 #include "vehicle_logic.h"
 #include "continuous_ap_runtime.h"
@@ -84,6 +89,19 @@
 #include "dynbrake.h"
 #include "highland_hbstrobe.h"
 #include "disclaimer.h"
+#include <BLEServer.h>
+#include <BLEAdvertising.h>
+#include <BLECharacteristic.h>
+#include <mbedtls/ecdsa.h>
+#include <mbedtls/sha256.h>
+#include "nvs_checked.h"
+
+#include <mbedtls/md.h>
+extern "C" {
+#include <mbedtls/constant_time.h>
+}
+static bool mobileSetHotspotPassword(const uint8_t *bytes, size_t count);
+#include "mobile_setup.h"
 #include "web_api.h"
 #include "can_runtime.h"
 #include "can_usb_logger_task.h"
@@ -95,18 +113,24 @@ void setup() {
   Serial.println();
   Serial.printf("=== T2CAN %s ===\n", T2CAN_BOARD_NAME);
   Serial.printf("BOARD_ID=%s\n", T2CAN_BOARD_ID);
-  Serial.printf("CAN B TWAI TX=%d RX=%d\n", CAN_TX, CAN_RX);
-  Serial.printf("CAN A %s CS=%d RST=%d SCK=%d MOSI=%d MISO=%d CLK=%dMHz\n",
-                T2CAN_CAN_A_CONTROLLER_NAME, MCP2515_CS, MCP2515_RST,
+  Serial.printf("CAN B baseline TWAI TX=%d RX=%d\n", CAN_TX, CAN_RX);
+  Serial.printf("CAN A %s CS=%d INT=%d RST=%d SCK=%d MOSI=%d MISO=%d CLK=%dMHz\n",
+                T2CAN_CAN_A_CONTROLLER_NAME, MCP2515_CS, MCP2515_INT, MCP2515_RST,
                 MCP2515_SCLK, MCP2515_MOSI, MCP2515_MISO,
                 T2CAN_MCP_CLOCK_MHZ);
-  canUsbLoadMode();
-  setCanTxAdministrativeHold(false);
+  // Explicitly fail-safe both candidate split-board pins before NVS, Wi-Fi or
+  // any CAN probing. INPUT_PULLUP also keeps a transceiver D input recessive.
+  canPinPutBothInputs();
+  // Boot fail-closed. Web/OTA remains available during hardware probing, and
+  // application TX is released only after both controllers and RX tasks exist.
+  setCanTxAdministrativeHold(true);
   delay(100); // Boot settle retained for behavior compatibility; CAN startup is not held here
 
   rtcBootCount++;
+  bootResetReason = esp_reset_reason();
+  bootGuardBegin(bootResetReason);
 #if T2CAN_SERIAL_DIAGNOSTICS
-  esp_reset_reason_t reset_reason = esp_reset_reason();
+  const esp_reset_reason_t reset_reason = bootResetReason;
   Serial.printf("\n=== T2CAN Unified BOOT ===\n");
   Serial.printf("Reset reason: %d (%s)\n", reset_reason, resetReasonName(reset_reason));
   Serial.printf("RTC boot count: %lu\n", (unsigned long)rtcBootCount);
@@ -120,6 +144,10 @@ void setup() {
   // initialization error. An explicit first-Universal migration or Factory
   // Reset is the only path that erases the full NVS partition.
   esp_err_t err = nvs_flash_init();
+  // Preferences must not be opened before the NVS backend is initialized.
+  // A failed init retains the fail-closed passive default above.
+  if (err == ESP_OK) canUsbLoadMode();
+  if (err == ESP_OK && !MobileSetup::loadAtBoot(bootLoopSafeMode)) err = ESP_FAIL;
   if (err != ESP_OK) {
     vehicleProfileNvsError = true;
     vehicleProfileSetupMode = true;
@@ -183,11 +211,20 @@ void setup() {
       }
     }
   }
+  if (bootLoopSafeMode) {
+    vehicleProfileSetupMode = true;
+    setCanTxAdministrativeHold(true);
+    T2CAN_SERIAL_PRINTLN("BOOT LOOP SAFE MODE: Wi-Fi/OTA only, CAN disabled");
+  }
 
   canTxBarrierMutex = xSemaphoreCreateMutex();
   if (!canTxBarrierMutex) {
     T2CAN_SERIAL_PRINTLN("CAN TX recovery barrier allocation failed! Rebooting...");
     restartT2CanSafely();
+  }
+
+  if (!bootLoopSafeMode) {
+    MobileSetup::start();
   }
 
   // No valid profile means fail-closed setup mode: Wi-Fi/Web/OTA/profile
@@ -217,6 +254,7 @@ void setup() {
   nvsSchemaRead();
   (void)(featureConfigMigrateToSchema2() && featureConfigMigrateToSchema3());
   featureCfgLoad();
+  summonRangeLoad();
   continuousApControlLoad();
   nagCfgLoad();
   summonCfgLoad();
@@ -267,35 +305,55 @@ void setup() {
   // Existing per-feature validity gates still control every injection/TX path.
   T2CAN_SERIAL_PRINTLN("Driver-wake power detected. Starting CAN init immediately...");
 
-  // ══ Init CAN A (MCP2515) ══
-  T2CAN_SERIAL_PRINTF("[CAN A] Initializing %s...\n", T2CAN_CAN_A_CONTROLLER_NAME);
-#if MCP2515_RST >= 0
-  pinMode(MCP2515_RST, OUTPUT);
-  digitalWrite(MCP2515_RST, HIGH);
-  delay(1);
-  digitalWrite(MCP2515_RST, LOW);
-  delay(2);
-  digitalWrite(MCP2515_RST, HIGH);
-  delay(2);
-#endif
-
-  SPI.begin(MCP2515_SCLK, MCP2515_MISO, MCP2515_MOSI, MCP2515_CS);
-  mcpSpiStarted = true;
-
-  if (!mcpInitChecked()) {
-    T2CAN_SERIAL_PRINTF("[CAN A] %s init failed! Rebooting...\n",
-                        T2CAN_CAN_A_CONTROLLER_NAME);
+  // Bring the recovery UI up before touching external CAN hardware. A wrong
+  // profile or disconnected module must never make Wi-Fi/OTA disappear.
+  BaseType_t retWeb = xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, &webTaskHandle, 0);
+  if (retWeb != pdPASS) {
+    T2CAN_SERIAL_PRINTF("Web task creation failed before CAN init: %d\n", retWeb);
     restartT2CanSafely();
   }
-  T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
-                T2CAN_CAN_A_CONTROLLER_NAME,
-                (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
-                (MCP_CLOCK == MCP_8MHZ)  ? "8MHz" : "20MHz");
+
+  // N16R8-M split boards start from the proven R3-diy1 TX7/RX6 mapping.
+  // Both candidate pins remain input-only while a TX-less listen-only node
+  // validates the preferred RX. Automatic reversal is only a ten-second
+  // sustained-signal fallback. Integrated Waveshare boards return immediately.
+  if (!canPinAutodetectAndSelect()) {
+    if (canMaintenanceActive()) return;
+    __atomic_store_n(&canHardwareBootState,
+        (uint8_t)CAN_HW_BOOT_TWAI_INSTALL_FAILED, __ATOMIC_RELEASE);
+    setCanTxAdministrativeHold(true);
+    T2CAN_SERIAL_PRINTF(
+        "[CAN B PIN] detection failed: %s; Wi-Fi/OTA remains available\n",
+        canPinErrorName(canPinLastError));
+    return;
+  }
+  T2CAN_SERIAL_PRINTF("[CAN B PIN] runtime TX=%d RX=%d direction=%s\n",
+                canTwaiActiveTxPin(), canTwaiActiveRxPin(),
+                canPinDirectionName(canPinConfirmedDirection));
+
+  // ══ Init CAN A (MCP2515) ══
+  T2CAN_SERIAL_PRINTF("[CAN A] Initializing %s...\n", T2CAN_CAN_A_CONTROLLER_NAME);
+  const bool mcpBootReady = recoveryMcpColdInit();
+  if (mcpBootReady) {
+    T2CAN_SERIAL_PRINTF("[CAN A] %s ready (500 kbps, clk=%s)\n",
+                  T2CAN_CAN_A_CONTROLLER_NAME,
+                  (MCP_CLOCK == MCP_16MHZ) ? "16MHz" :
+                  (MCP_CLOCK == MCP_8MHZ) ? "8MHz" : "20MHz");
+  } else {
+    T2CAN_SERIAL_PRINTF("[CAN A] %s init failed; Wi-Fi recovery mode remains active.\n",
+                        T2CAN_CAN_A_CONTROLLER_NAME);
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+    canSelectTwaiOnlyPassive();
+#else
+    __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_MCP_FAILED, __ATOMIC_RELEASE);
+    return;
+#endif
+  }
 
   // ══ Init CAN B (TWAI) ══
   T2CAN_SERIAL_PRINTLN("[CAN B] Initializing TWAI...");
   twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT(
-      (gpio_num_t)CAN_TX, (gpio_num_t)CAN_RX,
+      (gpio_num_t)canTwaiActiveTxPin(), (gpio_num_t)canTwaiActiveRxPin(),
       canUsbPassive() ? TWAI_MODE_LISTEN_ONLY : TWAI_MODE_NORMAL);
   g.rx_queue_len = 256;
   g.tx_queue_len = TWAI_TX_QUEUE_LEN;
@@ -303,12 +361,23 @@ void setup() {
   twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
 
   esp_err_t err1 = twai_driver_install(&g, &t, &f);
-  esp_err_t err2 = twai_start();
+  esp_err_t err2 = err1 == ESP_OK ? twai_start() : ESP_ERR_INVALID_STATE;
   T2CAN_SERIAL_PRINTF("[CAN B] TWAI: %s / %s\n", esp_err_to_name(err1), esp_err_to_name(err2));
 
   if (err1 != ESP_OK || err2 != ESP_OK) {
-    T2CAN_SERIAL_PRINTLN("[CAN B] TWAI init failed! Rebooting...");
-    restartT2CanSafely();
+    if (err2 == ESP_OK) (void)twai_stop();
+    if (err1 == ESP_OK) (void)twai_driver_uninstall();
+    __atomic_store_n(&canHardwareBootState,
+        (uint8_t)(err1 != ESP_OK ? CAN_HW_BOOT_TWAI_INSTALL_FAILED : CAN_HW_BOOT_TWAI_START_FAILED),
+        __ATOMIC_RELEASE);
+    mcpReady = false;
+    twaiReady = false;
+    setCanTxAdministrativeHold(true);
+    T2CAN_SERIAL_PRINTLN("[CAN B] TWAI init failed; Wi-Fi recovery mode remains active.");
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+    canUsbStartTask();
+#endif
+    return;
   }
 
   uint32_t alerts_to_enable = TWAI_ALERT_TX_FAILED | TWAI_ALERT_ERR_PASS |
@@ -322,6 +391,17 @@ void setup() {
   canInitTime = millis();
   twaiReady = true;
   bootCaptureMarkOnce(&bootCapCanInitDoneMs);
+
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+  if (!mcpBootReady) {
+    if (canStartTwaiOnlyPassiveTask()) {
+      bootCaptureMarkOnce(&bootCapCanTasksStartedMs);
+      __atomic_fetch_add(&canUsbControllerEpoch, 1U, __ATOMIC_RELAXED);
+    }
+    canUsbStartTask();
+    return;
+  }
+#endif
 
   // Start CAN tasks immediately after both controllers are ready/running.
   BaseType_t retMcp = xTaskCreatePinnedToCore(canTaskMcp, "canA", 8192, nullptr, 5, &canTaskMcpHandle, 1);
@@ -345,12 +425,8 @@ void setup() {
 
   T2CAN_SERIAL_PRINTF("[BOOT] CAN RX tasks started at %lu ms\n", (unsigned long)(millis() - bootTime));
 
-  // Start Wi-Fi/web after the CAN receive path is live.
-  BaseType_t retWeb = xTaskCreatePinnedToCore(webTask, "web", 8192, nullptr, 1, &webTaskHandle, 0);
-  if (retWeb != pdPASS) {
-    T2CAN_SERIAL_PRINTF("Web task creation failed: %d\n", retWeb);
-    restartT2CanSafely();
-  }
+  __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_READY, __ATOMIC_RELEASE);
+  setCanTxAdministrativeHold(false);
 
   // S3XY BLE task runs independently on core 0. If Bluetooth Master is OFF it
   // never initializes BLEDevice at all. If ON, the mapper remains lazy with no
@@ -372,6 +448,7 @@ void setup() {
 }
 
 void loop() {
+  bootGuardMarkStableIfDue();
 #if T2CAN_SERIAL_DIAGNOSTICS
   static unsigned long lastBeatLog = 0;
   static uint32_t loopBeat = 0;

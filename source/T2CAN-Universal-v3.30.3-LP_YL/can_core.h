@@ -133,6 +133,37 @@ static const char* resetReasonName(esp_reset_reason_t r) {
   }
 }
 
+static esp_reset_reason_t bootResetReason = ESP_RST_UNKNOWN;
+static constexpr uint32_t EXPECTED_RESTART_MAGIC = 0x54324341u;
+
+static bool bootGuardUnexpectedReason(esp_reset_reason_t r) {
+  return r == ESP_RST_SW || r == ESP_RST_PANIC || r == ESP_RST_INT_WDT ||
+         r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
+}
+
+static void bootGuardBegin(esp_reset_reason_t reason) {
+  const bool powerCycle = reason == ESP_RST_POWERON || reason == ESP_RST_EXT ||
+                          reason == ESP_RST_DEEPSLEEP || reason == ESP_RST_BROWNOUT;
+  const bool expected = rtcExpectedRestartMarker == EXPECTED_RESTART_MAGIC;
+  rtcUnexpectedRestartStreak = bootGuardNextStreakPure(
+      rtcUnexpectedRestartStreak, powerCycle, expected,
+      rtcPreviousBootStable != 0u, bootGuardUnexpectedReason(reason));
+  rtcExpectedRestartMarker = 0u;
+  rtcPreviousBootStable = 0u;
+  bootLoopSafeMode = bootGuardSafeModePure(rtcUnexpectedRestartStreak);
+}
+
+static void bootGuardMarkExpectedRestart() {
+  rtcExpectedRestartMarker = EXPECTED_RESTART_MAGIC;
+}
+
+static void bootGuardMarkStableIfDue() {
+  if (rtcPreviousBootStable == 0u && (uint32_t)millis() >= 60000u) {
+    rtcPreviousBootStable = 1u;
+    rtcUnexpectedRestartStreak = 0u;
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════
 // MCP2515 GLOBALS
 // ═══════════════════════════════════════════════════════════════
@@ -351,6 +382,7 @@ static void canATraceReset() {
 
 static volatile bool canTxAdministrativeHold = false;
 static bool canTxAdministrativeRequested = false;
+static volatile bool canSubsystemBusy = false;
 // Sticky until reboot: configuration handlers cannot release maintenance hold.
 static bool canMaintenanceRequested = false;
 static bool canMaintenanceSupervisorParked = false;
@@ -362,6 +394,39 @@ static bool canMaintenanceActive() {
   return __atomic_load_n(&canMaintenanceRequested, __ATOMIC_ACQUIRE);
 }
 
+// Update under the same mutex as every application TX enqueue.
+static void refreshCanTxHoldLocked() {
+  canTxAdministrativeHold = canTxAdministrativeRequested || canSubsystemBusy ||
+                            canMaintenanceActive() || canUsbTxHeld() ||
+                            canRecoverySafeDegraded || !featureMasterTxEnabled;
+}
+
+static void setCanRecoverySafeDegraded(bool degraded, uint8_t reason) {
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
+    return;
+  canRecoverySafeDegraded = degraded;
+  canRecoverySafeDegradedReason = degraded ? reason : 0u;
+  if (degraded) canRecoverySafeDegradedCount++;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
+}
+
+static void setFeatureMasterTxEnabledRuntime(bool enabled) {
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
+    return;
+  featureMasterTxEnabled = enabled;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
+}
+
+static void setCanSubsystemBusy(bool busy) {
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
+    return;
+  canSubsystemBusy = busy;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
+}
+
 // Administrative TX hold used by profile/reset/feature transitions.
 // Take the same barrier mutex used by all application TX paths so enabling
 // the hold waits for any in-flight application send to leave the critical
@@ -370,16 +435,11 @@ static bool canMaintenanceActive() {
 // cross an active hold. Disabling resumes the existing epoch/freshness state;
 // callers that require invalidation explicitly invoke the recovery barrier.
 static void setCanTxAdministrativeHold(bool hold) {
-  if (!canTxBarrierMutex) {
-    canTxAdministrativeRequested = hold;
-    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
+  if (canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) != pdTRUE)
     return;
-  }
-  if (xSemaphoreTake(canTxBarrierMutex, portMAX_DELAY) == pdTRUE) {
-    canTxAdministrativeRequested = hold;
-    canTxAdministrativeHold = hold || canMaintenanceActive() || canUsbTxHeld();
-    xSemaphoreGive(canTxBarrierMutex);
-  }
+  canTxAdministrativeRequested = hold;
+  refreshCanTxHoldLocked();
+  if (canTxBarrierMutex) xSemaphoreGive(canTxBarrierMutex);
 }
 
 static esp_err_t canTxTwaiTransmitWithMaskTagged(
@@ -682,7 +742,6 @@ struct CanTwaiBusOffAlertEvidence {
 
 static portMUX_TYPE canRecoveryMux = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint8_t canSupervisorCommand = CAN_SUP_NONE;
-static volatile bool canSubsystemBusy = false;
 static volatile bool canTasksStopping = false;
 static volatile bool canTaskMcpQuiesced = false;
 static volatile bool canTaskTwaiQuiesced = false;

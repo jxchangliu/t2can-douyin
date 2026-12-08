@@ -49,7 +49,7 @@ function controlHtml(f){
 function renderToolsGroups(){
  const holder=$id('toolsGroups');if(!holder)return;
  const liveTemperature='<div class="toolTemp"><span>当前电池温度</span><strong id="temp_tpreheat">等待车辆数据</strong></div>';
- const features=visibleToolsFeatures(),groups=['常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置','联动类','扩展功能'].filter(g=>features.some(f=>f.g===g));
+ const features=visibleToolsFeatures(),groups=['安全控制','常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置','联动类','扩展功能'].filter(g=>features.some(f=>f.g===g));
  holder.innerHTML=groups.map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+features.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
  features.forEach(f=>{
   const el=$id(f.options?'sel_'+f.id:f.id);if(el)el.onchange=()=>saveFeature(f,el);
@@ -86,7 +86,8 @@ function applyRowState(f,s,cap,noConfirm){
  }else el.checked=on;
  lastRead.set(f.id,f.options?el.value:el.checked);
  const paused=on&&f.id==='tblink'&&noConfirm;
- setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
+ const stateText=on?(f.stateOn||'已开启'):(f.stateOff||'关闭');
+ setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':stateText,supported&&on&&!paused&&!f.noOff);
  if(f.id==='tr79a'){paramVals.tr79a_delay=String(s.delaySeconds??2);paramVals.tr79a_manual=s.allowManualDriving?'1':'0'}
 }
 async function refreshTools(force=false){
@@ -108,9 +109,14 @@ async function refreshTools(force=false){
 }
 async function saveFeature(f,el){
  if(busy.has(f.id))return;
- busy.add(f.id);++epoch;el.disabled=true;
  const value=f.options?el.value:null,on=f.options?(f.noOff||value!=='off'):el.checked;
  const pv=f.options?(on?value:paramVals[f.id]||f.options[0][0]):paramVals[f.id];
+ const confirmText=on?f.confirmEnable:f.confirmDisable;
+ if(confirmText&&!confirm(confirmText)){
+  if(lastRead.has(f.id)){if(f.options)el.value=lastRead.get(f.id);else el.checked=lastRead.get(f.id)}
+  return;
+ }
+ busy.add(f.id);++epoch;el.disabled=true;
  if(lastRead.has(f.id)){if(f.options)el.value=lastRead.get(f.id);else el.checked=lastRead.get(f.id)}
  toolsMessage='正在保存…';notice(toolsMessage);
  const res=await jpost(f.setUrl(on,pv));
@@ -125,10 +131,24 @@ function applyHomeTlssc(s){
  const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;
  if(r){r.checked=enabled;r.disabled=!supported;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启 · 免重启':'关闭',r.checked)}
  if(e){const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;e.textContent=supported?(enabled?'开启':'关闭'):'不支持';e.className='v '+(enabled?'good':'')}
- if(n)n.textContent=!supported?'当前车型不支持 EAP 恢复':!enabled?'':s.tlsscNoReboot!==true?'EAP 已开启，但免重启联动异常':s.tlsscNoRebootPending?'EAP 已开启 · 正在学习车辆配置，下次唤醒自动恢复':'EAP 已开启 · 免重启已联动，每次车辆唤醒自动恢复';
+ if(n){let note=!supported?'当前车型不支持 EAP 恢复':!enabled?'':s.tlsscNoRebootSupported!==true?'EAP 已开启 · 当前车型仅使用原车跟随恢复':s.tlsscNoReboot!==true?'EAP 已开启，但免重启联动异常':s.tlsscNoRebootPending?'EAP 已开启 · 正在学习并保存真实 0x331':Number(s.tlsscReplayFirstOkMs)>0?'免重启已补发 '+(s.tlsscReplayFrames||0)+' 帧 · 首次 '+s.tlsscReplayFirstOkMs+' ms':'免重启缓存已就绪 · 等待 CAN B 首帧';n.textContent=note}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
-async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}
+function applyHomeMasterTx(s){
+ const warning=$id('homeMasterTxWarning'),restore=$id('homeMasterTxRestore'),text=$id('homeMasterTxWarningText');
+ if(!warning)return;
+ const off=!!s&&s.masterTxEnabled===false;
+ warning.classList.toggle('tuUiHidden',!off);
+ if(restore)restore.disabled=false;
+ if(text)text.textContent='AP免打扰、红绿灯启停、自动转向灯等功能当前不会发送车辆请求。';
+}
+async function refreshHomeTlssc(){const s=await jget('/api/features/status');applyHomeTlssc(s);applyHomeMasterTx(s)}
+if($id('homeMasterTxRestore'))$id('homeMasterTxRestore').onclick=async()=>{
+ const btn=$id('homeMasterTxRestore'),text=$id('homeMasterTxWarningText');btn.disabled=true;if(text)text.textContent='正在恢复车辆增强功能…';
+ const res=await jpost('/api/features/master-tx?enabled=1');
+ if(!res.ok){btn.disabled=false;if(text)text.textContent='恢复失败，请检查连接后重试。';return}
+ await refreshHomeTlssc();
+};
 if($id('homeTlsscRestore'))$id('homeTlsscRestore').onchange=e=>{
  const target=$id('tlsscRestoreToggle'),want=e.target.checked;e.target.checked=false;
  if(target&&!target.disabled){target.checked=want;target.dispatchEvent(new Event('change',{bubbles:true}))}

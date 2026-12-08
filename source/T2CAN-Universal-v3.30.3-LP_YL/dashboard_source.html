@@ -804,6 +804,9 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <div class="metric" id="homeEapMetric"><div class="v" id="homeEapState">—</div><div class="k">EAP</div></div>
 <div class="metric visuallyHidden" id="homeNagMetric"><div class="v" id="nagState">—</div><div class="k">NAG</div></div>
 </div></section>
+<section class="card tuUiHidden" id="homeMasterTxWarning" role="alert">
+<div class="listrow"><div><div class="listkey dangerKey">全部增强功能已暂停</div><div class="listdesc dangerDesc" id="homeMasterTxWarningText">AP免打扰、红绿灯启停、自动转向灯等功能当前不会发送车辆请求。</div></div><button class="btn" id="homeMasterTxRestore" type="button">恢复增强功能</button></div>
+</section>
 <div class="sectionhead tight"><div class="sectiontitle">常用功能</div></div>
 <section class="card">
 <div class="listrow"><div><div class="listkey">开启EAP（高速领航、自动泊车、智能召唤）</div><div class="listdesc">恢复车机中的 EAP / ASS 功能菜单，仅限封闭场地测试</div></div><div style="display:flex;align-items:center;gap:7px"><span class="toolState" id="state_homeTlsscRestore">--</span><label class="toggle"><input id="homeTlsscRestore" type="checkbox" disabled/><span class="track"></span></label></div></div>
@@ -842,6 +845,11 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <section class="card profile profileCompact">
 <div class="profileCompactMain"><span class="profileBadge" id="activeProfileBadge">—</span><div class="profileIdentity"><div class="profileEyebrow">当前车型</div><span class="profileModel" id="activeProfileModel">—</span></div><button type="button" class="profileChangeInline" id="changeProfileBtn">更换车型</button></div>
 <div class="profileChips hiddenByAdvanced" data-access="advanced"><span id="activeProfileCan">—</span><span id="activeProfileTurn">—</span><span id="activeProfileCaps">—</span></div>
+</section>
+<div class="sectionhead"><h2 class="sectiontitle">EAP 设置</h2></div>
+<section class="card" id="publicEapRecoveryCard">
+<div class="listrow settingChoiceRow" id="tlsscNoRebootSchemeRow"><div><div class="listkey">EAP 自动恢复方式</div><div class="listdesc" id="tlsscNoRebootSchemeDesc">推荐 · 本项目 R9，延续微雪固定窗口机制</div></div><select aria-label="EAP 自动恢复方式" class="selectArrow" id="tlsscNoRebootScheme"><option value="1">稳定恢复（推荐）</option><option value="2">每次唤醒恢复一次</option><option value="3">唤醒后自动重试</option><option value="4">跟随原车信号</option><option value="5">快速恢复（实验）</option></select></div>
+<div class="softNote">用于选择车辆或车机唤醒后保持 EAP 菜单的方式。切换只保存设置，不会在当前行驶会话中突然补发。</div>
 </section>
 <section class="card advancedAccessNotice hiddenByAdvanced" data-access="advanced" id="advancedAccessNotice"><div class="listrow"><div><div class="listkey">高级实验功能已开启</div><div class="listdesc">仅在本次页面有效。刷新页面或设备重启后会自动隐藏。</div></div><button class="btn" type="button" id="advancedRelock">重新隐藏</button></div></section>
 <div class="sectionhead hiddenByAdvanced" data-access="advanced"><h2 class="sectiontitle">连接与显示</h2></div>
@@ -1023,6 +1031,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 </div>
 <section class="panel settingsDetail" id="panelServiceModeSettings"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">服务模式</div><div class="panelSub" id="serviceModeBus">车身</div><section class="card" id="serviceModeSection"><div class="labControlRow"><div><div class="labControlTitle">开启服务模式</div><div class="labControlSub">0x339 · DLC 8</div></div><button type="button" class="btn" id="serviceModeEnter" disabled>开启</button></div><div class="softNote" id="serviceModeStatus" role="status" aria-live="polite">等待 BODY 总线可用。</div></section><div class="sectionhead dangerZoneHead" id="bannedDangerHead"><div class="sectiontitle"><span class="statusTag">危险</span></div><div class="sectionnote"></div></div><section class="card bannedDangerZone" id="bannedDangerZone">
 <div class="listrow vehicleStatusRestore" id="tlsscRestoreRow"><div><div class="listkey dangerKey">开启EAP（高速领航、自动泊车、智能召唤）</div><div class="listdesc dangerDesc" id="tlsscRestoreDesc">禁止在公共道路使用</div></div><label class="toggle"><input id="tlsscRestoreToggle" type="checkbox"/><span class="track"></span></label></div>
+<div class="body" id="tlsscReplayDiagnostics"><div class="r"><span class="rk2">当前方案</span><span id="tlsscReplaySchemeUi">—</span></div><div class="r"><span class="rk2">免重启缓存</span><span id="tlsscReplayCacheUi">—</span></div><div class="r"><span class="rk2">CAN B / 尝试 / 成功</span><span id="tlsscReplayTimingUi">—</span></div><div class="r"><span class="rk2">窗口 / 唤醒</span><span id="tlsscReplayWakeUi">—</span></div><div class="r"><span class="rk2">TX 成功 / 忙 / 门控 / 失败</span><span id="tlsscReplayTxUi">—</span></div><div class="r"><span class="rk2">状态 / 停止原因</span><span id="tlsscReplayStateUi">—</span></div></div>
 </section></div></section>
 <section class="panel settingsDetail" id="panelFsdVisualisation"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">FSD 可视化</div><div class="panelSub">实验功能</div><section class="card">
 <div class="settingToggleRow"><div><div class="listkey">UI_enableFullSelfDriving</div><div class="listdesc">0x3FD · MUX 0 · bit 46 → 1 · 回显</div></div><label class="toggle"><input id="fsdEnableEcho" type="checkbox" disabled/><span class="track"></span></label></div>
@@ -1301,7 +1310,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 </div></section>
 <section class="panel settingsDetail" id="panelDiag"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">诊断</div><div class="panelSub">检查控制器、蓝牙和 CAN 通信状态。下方列出了恢复操作。</div>
 <div class="detailSectionLabel">系统</div>
-<section class="card" id="diagSystemCard"><div class="body"><div class="r"><span class="rk2">固件</span><span id="sysFw2">—</span></div><div class="r"><span class="rk2">运行时间</span><span id="sysUptime">—</span></div><div class="r"><span class="rk2">当前 / 最小堆内存</span><span id="sysHeap">—</span></div><div class="r"><span class="rk2">最大连续堆内存块</span><span id="sysHeapLargest">—</span></div><div class="r"><span class="rk2">任务栈高水位 · CAN A / B</span><span id="sysStackCan">—</span></div><div class="r"><span class="rk2">任务栈高水位 · 监督 / Web / BLE</span><span id="sysStackSvc">—</span></div><div class="r"><span class="rk2">TWAI 发送队列 · 当前 / 最大</span><span id="sysTwaiTxQ">—</span></div><div class="r"><span class="rk2">TWAI 接收队列 · 当前 / 最大</span><span id="sysTwaiRxQ">—</span></div><div class="r"><span class="rk2">BLE 日志容量</span><span id="sysBleLogCap">—</span></div></div></section>
+<section class="card" id="diagSystemCard"><div class="body"><div class="r"><span class="rk2">固件</span><span id="sysFw2">—</span></div><div class="r"><span class="rk2">运行时间</span><span id="sysUptime">—</span></div><div class="r"><span class="rk2">本次复位原因 / RTC 启动次数</span><span id="sysResetReason">—</span></div><div class="r"><span class="rk2">当前 / 最小堆内存</span><span id="sysHeap">—</span></div><div class="r"><span class="rk2">最大连续堆内存块</span><span id="sysHeapLargest">—</span></div><div class="r"><span class="rk2">任务栈高水位 · CAN A / B</span><span id="sysStackCan">—</span></div><div class="r"><span class="rk2">任务栈高水位 · 监督 / Web / BLE</span><span id="sysStackSvc">—</span></div><div class="r"><span class="rk2">TWAI 发送队列 · 当前 / 最大</span><span id="sysTwaiTxQ">—</span></div><div class="r"><span class="rk2">TWAI 接收队列 · 当前 / 最大</span><span id="sysTwaiRxQ">—</span></div><div class="r"><span class="rk2">BLE 日志容量</span><span id="sysBleLogCap">—</span></div></div></section>
 <div class="detailSectionLabel" id="diagBleLabel" style="display:none">S3XY / BLE</div>
 <section class="card" id="diagBleCard" style="display:none"><div class="body"><div class="r"><span class="rk2">蓝牙总开关</span><span id="s3BtDiag">—</span></div><div class="r"><span class="rk2">BLE 协议栈已初始化</span><span id="s3BtInit">—</span></div><div class="r"><span class="rk2">BLE 协议栈</span><span id="s3BtStack">—</span></div><div class="r"><span class="rk2">Arduino-ESP32 核心</span><span id="s3ArduinoCore">—</span></div><div class="r"><span class="rk2">启动时绑定数 / 当前</span><span id="s3BtBonds">—</span></div><div class="r"><span class="rk2">绑定修复已就绪</span><span id="s3BondRepairArmed">—</span></div><div class="r"><span class="rk2">绑定修复尝试 / 就绪</span><span id="s3BondRepairCounts">0 / 0</span></div><div class="r"><span class="rk2">绑定持久化仍缺失</span><span id="s3BondPersistMissing">0</span></div><div class="r"><span class="rk2">身份探测 / 匹配</span><span id="s3IdentityProbe">0 / 0</span></div><div class="r"><span class="rk2">身份重新绑定 / 不匹配</span><span id="s3IdentityRebind">0 / 0</span></div><div class="r"><span class="rk2">自动精确匹配 / 未匹配</span><span id="s3AutoExact">0 / 0</span></div><div class="r"><span class="rk2">自动连接失败次数</span><span id="s3AutoLinkFail">0</span></div><div class="r"><span class="rk2">最近自动连接记录</span><span class="rv" id="s3AutoTrace">—</span></div><div class="r"><span class="rk2">S3XY ULC 已接受 / 已阻止</span><span id="s3CancelCounts">—</span></div><div class="r"><span class="rk2">S3XY ULC 发送成功 / 失败</span><span id="s3CancelTx">—</span></div><div class="r"><span class="rk2">最近 ULC 结果</span><span id="s3CancelResult">—</span></div></div><div class="diagButtons"><button class="btn linkbtn" id="diagBleCsvSystem">BLE CSV</button><button class="btn" id="s3Clear">清除 BLE 日志</button></div></section>
 <div class="detailSectionLabel">CAN A 恢复</div>
@@ -1313,6 +1322,7 @@ body.t2-2027 .bottomnav::before{content:"";position:absolute;z-index:-1;left:50%
 <section class="card"><div class="listrow"><div><div class="listkey">费用</div><strong>免费</strong></div></div>
 <div class="listrow"><div><div class="listkey">固件版本：</div><strong id="sysFw">—</strong></div></div>
 <div class="listrow"><div style="min-width:0"><div class="listkey">GitHub 上游项目</div><a href="https://github.com/zhangjunhou/t2can-waveshare-s3-can-2ch" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">https://github.com/zhangjunhou/t2can-waveshare-s3-can-2ch</a></div></div>
+<div class="listrow"><div><div class="listkey">购买 T2CAN 板子</div><div class="listdesc">查看板型、购买咨询和安装资料</div></div><a class="btn linkbtn" href="https://install.url002.cn/buy/" target="_blank" rel="noopener noreferrer">打开购买页</a></div>
 </section></div></section>
 <section class="panel settingsDetail" id="panelOta"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">设置</div></div><div class="panelHero">安装固件</div><div class="panelSub">请选择自行获取且与板型匹配的 .bin 固件。安装完成后设备会重启。</div>
 <section class="card"><div class="ota"><div class="otaFileRow"><input accept=".bin,application/octet-stream" aria-label="固件 .bin 文件" class="otaFileInput" id="otaFile" tabindex="-1" type="file"/><button aria-controls="otaFile" class="otaFileButton" id="otaChooseFile" type="button">选择 .bin 文件</button><span aria-live="polite" class="otaFileName" id="otaFileName">未选择文件</span></div><button class="btn primary full" id="otaUpload">安装固件</button><div class="progress" id="otaProgress"><i id="otaBar"></i></div><div aria-live="polite" class="otaMsg" id="otaMsg" role="status">请先选择 .bin 固件文件，再点击安装固件。</div></div></section>
@@ -1771,7 +1781,7 @@ async function fetchSum(prefetched=null){try{const s=lastSum=prefetched||await j
   const bState=s.canStateName||['STOPPED','RUNNING','BUS OFF','RECOVERING'][s.canState]||String(s.canState);$('canBBadge').textContent=bState;$('canBBadge').className='badge '+(s.canState===1?'good':s.canState===2?'bad':'warn');
   const roadSeen=!!s.roadContextValid,roadFresh=!!s.roadContextFresh;$('tlRoadAge').textContent=!roadSeen?'WAITING':((roadFresh?'FRESH':'STALE')+' · '+fmtMs(s.roadContextAgeMs));$('tlGpsMatch').textContent=!roadSeen?'—':(s.gpsRoadMatch?'YES':'NO');$('tlRoadClass').textContent=!roadSeen?'—':String(s.roadClass);$('tlControlledAccess').textContent=!roadSeen?'—':(s.controlledAccess?'YES':'NO');$('tlOffRamp').textContent=!roadSeen?'—':((s.leftOffRamp?'YES':'NO')+' / '+(s.rightOffRamp?'YES':'NO'));$('tlHighwayConfirmed').textContent=s.tlsscHighwayConfirmed?'YES':'NO';$('tlHighwayGateState').textContent=!s.tlsscHighwayGateEnabled?'DISABLED':(s.tlsscHighwayBlocked?'BLOCKED':'OPEN');$('tlHighwayGateState').className=s.tlsscHighwayBlocked?'bad':(s.tlsscHighwayGateEnabled?'good':'');$('tlHighwayBlockedCount').textContent=s.tlsscHighwayBlockedCount??0;$('tlHighwayTransitions').textContent=s.tlsscHighwayTransitions??0;$('tlsscOwnership').textContent=(s.tlsscInjectedActive?'OWNED':'STOCK')+' / '+(s.tlsscClearPending?'CLEAR PENDING':'IDLE');$('tlsscClearTx').textContent=(s.tlsscClearTxOk||0)+' / '+(s.tlsscClearTxFail||0);
 }catch(e){}}
-async function fetchSys(prefetched=null){try{const s=lastSys=prefetched||await jget('/api/system/stats');$('sysFw').textContent=s.fwVersion||'—';$('sysFw2').textContent=s.fwVersion||'—';$('profileVersion').textContent="t2-can · "+(s.fwVersion||'—');$('sysUptime').textContent=fmtUptime(s.uptimeS);$('sysHeap').textContent=Math.round((s.freeHeap||0)/1024)+' / '+Math.round((s.minFreeHeap||0)/1024)+' KB';$('sysHeapLargest').textContent=Math.round((s.largestHeapBlock||0)/1024)+' KB';$('sysStackCan').textContent=(s.stackCanA||0)+' / '+(s.stackCanB||0)+' B';$('sysStackSvc').textContent=(s.stackCanSup||0)+' / '+(s.stackWeb||0)+' / '+(s.stackS3xy||0)+' B';$('sysTwaiTxQ').textContent=(s.twaiTxQueueNow||0)+' / '+(s.twaiTxQueueMax||0);$('sysTwaiRxQ').textContent=(s.twaiRxQueueNow||0)+' / '+(s.twaiRxQueueMax||0);$('sysBleLogCap').textContent=s.s3xyLogCapacity||'—';const mcpStateName=['READY','WARN','BUS OFF'][Number(s.mcpState)]||String(s.mcpState??'—'),hex8=v=>'0x'+Number(v||0).toString(16).padStart(2,'0').toUpperCase();$('sysMcpState').textContent=mcpStateName;$('sysMcpEflg').textContent=hex8(s.mcpErrorFlags)+' / '+(s.mcpTxFailConsecutive||0)+' · age '+(Number(s.mcpErrorFlagsAgeMs)>=999999?'—':fmtMs(s.mcpErrorFlagsAgeMs));$('sysMcpTx').textContent=(s.mcpTxOk||0)+' / '+(s.mcpTxFail||0);$('sysMcpOverflow').textContent=(s.mcpRxOverflowCount||0)+' / '+hex8(s.mcpRxOverflowLastFlags);$('sysMcpLastRecover').textContent=Number(s.mcpLastRecoverAgeMs)<999999?fmtMs(s.mcpLastRecoverAgeMs):'—';$('sysMcpBusOff').textContent=s.mcpBusOffCount||0;$('sysMcpBusOffDetail').textContent=s.mcpBusOffSnapshotValid?(hex8(s.mcpBusOffSnapshotEflg)+' / '+(s.mcpBusOffSnapshotTxFailSeq||0)):'—';$('sysMcpBusOffRx').textContent=s.mcpBusOffSnapshotValid?(fmtMs(s.mcpBusOffSnapshotRxAgeMs)+' / '+(s.mcpBusOffSnapshotRxOverflow||0)):'—';$('sysReinit').textContent=s.canHardReinit+' / fail '+s.canHardReinitFail;$('sysReason').textContent=(s.canLastHardDiagReasonName||'NONE')+' · cmd '+s.canLastHardReason;$('sysTwaiState').textContent=s.twaiStateName||'—';$('sysTwaiLastEvent').textContent=(s.twaiLastEventReasonName||'NONE')+(Number(s.twaiLastEventAgeMs)<999999?' · '+fmtMs(s.twaiLastEventAgeMs):'');$('sysTwaiBusOffStopped').textContent=(s.twaiBusOffCount||0)+' / '+(s.twaiStoppedCount||0);const diagMinutes=Math.max(Number(s.uptimeS||0)/60,1/60),sessionRate=v=>(Math.max(0,Number(v||0))/diagMinutes).toFixed(1);$('sysTwaiRates').textContent=sessionRate(s.twaiBusErrorCount)+' / '+sessionRate(s.twaiArbLostCount)+' / '+sessionRate(s.twaiBusOffCount);$('sysTwaiRecoveryStart').textContent=(s.twaiLocalRecoveryStartCount||0)+' / '+(s.twaiRecoveryStartFailCount||0);$('sysTwaiRestart').textContent=(s.twaiRestartOkCount||0)+' / '+(s.twaiRestartFailCount||0);$('sysTwaiRxGap').textContent=fmtMs(s.canBLastRxGapMs||0)+' / '+fmtMs(s.canBMaxRxGapMs||0);$('sysTwaiErrCounters').textContent=(s.twaiTxErrorCounter||0)+' / '+(s.twaiRxErrorCounter||0);$('sysTwaiDriverErrors').textContent=(s.twaiTxFailedCount||0)+' / '+(s.twaiBusErrorCount||0)+' / '+(s.twaiArbLostCount||0);$('sysTwaiBusOffQueue').textContent=s.twaiBusOffSnapshotValid?((s.twaiBusOffSnapshotTxQueue||0)+' / '+(s.twaiBusOffSnapshotRxQueue||0)):'—';$('sysTwaiBusOffErr').textContent=s.twaiBusOffSnapshotValid?((s.twaiBusOffSnapshotTxErr||0)+' / '+(s.twaiBusOffSnapshotRxErr||0)):'—';renderPersistedBusOff(s);if(!lastNag){$('canABadge').textContent=s.mcpReady?'READY':'NOT READY'}if(!lastSum){$('canBBadge').textContent=s.twaiReady?'RUNNING':'NOT READY'}}catch(e){}}
+async function fetchSys(prefetched=null){try{const s=lastSys=prefetched||await jget('/api/system/stats');$('sysFw').textContent=s.fwVersion||'—';$('sysFw2').textContent=s.fwVersion||'—';$('profileVersion').textContent="t2-can · "+(s.fwVersion||'—');$('sysUptime').textContent=fmtUptime(s.uptimeS);if($('sysResetReason'))$('sysResetReason').textContent=(s.resetReasonName||'UNKNOWN')+' / '+(s.rtcBootCount||0);$('sysHeap').textContent=Math.round((s.freeHeap||0)/1024)+' / '+Math.round((s.minFreeHeap||0)/1024)+' KB';$('sysHeapLargest').textContent=Math.round((s.largestHeapBlock||0)/1024)+' KB';$('sysStackCan').textContent=(s.stackCanA||0)+' / '+(s.stackCanB||0)+' B';$('sysStackSvc').textContent=(s.stackCanSup||0)+' / '+(s.stackWeb||0)+' / '+(s.stackS3xy||0)+' B';$('sysTwaiTxQ').textContent=(s.twaiTxQueueNow||0)+' / '+(s.twaiTxQueueMax||0);$('sysTwaiRxQ').textContent=(s.twaiRxQueueNow||0)+' / '+(s.twaiRxQueueMax||0);$('sysBleLogCap').textContent=s.s3xyLogCapacity||'—';const mcpStateName=['READY','WARN','BUS OFF'][Number(s.mcpState)]||String(s.mcpState??'—'),hex8=v=>'0x'+Number(v||0).toString(16).padStart(2,'0').toUpperCase();$('sysMcpState').textContent=mcpStateName;$('sysMcpEflg').textContent=hex8(s.mcpErrorFlags)+' / '+(s.mcpTxFailConsecutive||0)+' · age '+(Number(s.mcpErrorFlagsAgeMs)>=999999?'—':fmtMs(s.mcpErrorFlagsAgeMs));$('sysMcpTx').textContent=(s.mcpTxOk||0)+' / '+(s.mcpTxFail||0);$('sysMcpOverflow').textContent=(s.mcpRxOverflowCount||0)+' / '+hex8(s.mcpRxOverflowLastFlags);$('sysMcpLastRecover').textContent=Number(s.mcpLastRecoverAgeMs)<999999?fmtMs(s.mcpLastRecoverAgeMs):'—';$('sysMcpBusOff').textContent=s.mcpBusOffCount||0;$('sysMcpBusOffDetail').textContent=s.mcpBusOffSnapshotValid?(hex8(s.mcpBusOffSnapshotEflg)+' / '+(s.mcpBusOffSnapshotTxFailSeq||0)):'—';$('sysMcpBusOffRx').textContent=s.mcpBusOffSnapshotValid?(fmtMs(s.mcpBusOffSnapshotRxAgeMs)+' / '+(s.mcpBusOffSnapshotRxOverflow||0)):'—';$('sysReinit').textContent=s.canHardReinit+' / fail '+s.canHardReinitFail;$('sysReason').textContent=(s.canLastHardDiagReasonName||'NONE')+' · cmd '+s.canLastHardReason;$('sysTwaiState').textContent=s.twaiStateName||'—';$('sysTwaiLastEvent').textContent=(s.twaiLastEventReasonName||'NONE')+(Number(s.twaiLastEventAgeMs)<999999?' · '+fmtMs(s.twaiLastEventAgeMs):'');$('sysTwaiBusOffStopped').textContent=(s.twaiBusOffCount||0)+' / '+(s.twaiStoppedCount||0);const diagMinutes=Math.max(Number(s.uptimeS||0)/60,1/60),sessionRate=v=>(Math.max(0,Number(v||0))/diagMinutes).toFixed(1);$('sysTwaiRates').textContent=sessionRate(s.twaiBusErrorCount)+' / '+sessionRate(s.twaiArbLostCount)+' / '+sessionRate(s.twaiBusOffCount);$('sysTwaiRecoveryStart').textContent=(s.twaiLocalRecoveryStartCount||0)+' / '+(s.twaiRecoveryStartFailCount||0);$('sysTwaiRestart').textContent=(s.twaiRestartOkCount||0)+' / '+(s.twaiRestartFailCount||0);$('sysTwaiRxGap').textContent=fmtMs(s.canBLastRxGapMs||0)+' / '+fmtMs(s.canBMaxRxGapMs||0);$('sysTwaiErrCounters').textContent=(s.twaiTxErrorCounter||0)+' / '+(s.twaiRxErrorCounter||0);$('sysTwaiDriverErrors').textContent=(s.twaiTxFailedCount||0)+' / '+(s.twaiBusErrorCount||0)+' / '+(s.twaiArbLostCount||0);$('sysTwaiBusOffQueue').textContent=s.twaiBusOffSnapshotValid?((s.twaiBusOffSnapshotTxQueue||0)+' / '+(s.twaiBusOffSnapshotRxQueue||0)):'—';$('sysTwaiBusOffErr').textContent=s.twaiBusOffSnapshotValid?((s.twaiBusOffSnapshotTxErr||0)+' / '+(s.twaiBusOffSnapshotRxErr||0)):'—';renderPersistedBusOff(s);if(!lastNag){$('canABadge').textContent=s.mcpReady?'READY':'NOT READY'}if(!lastSum){$('canBBadge').textContent=s.twaiReady?'RUNNING':'NOT READY'}}catch(e){}}
 function busOffRecordText(record,snapshotValid,currentAgeMs){if(!snapshotValid)return '—';const boot=record?.busOffRecordBoot||'NONE',label=boot==='PREVIOUS_BOOT'?'PREVIOUS BOOT':'CURRENT BOOT',when=boot==='PREVIOUS_BOOT'?("事件发生时运行时长 "+fmtMs(record?.busOffEventUptimeMs||0)):('age '+fmtMs(currentAgeMs)),state=record?.busOffPersistState||'UNKNOWN',error=record?.busOffPersistError||'NONE';return label+' · '+when+' · '+state+(error&&error!=='NONE'?(' · '+error):'')}
 // BUS OFF evidence has one renderer, called on system telemetry receipt rather than heartbeat ticks.
 function renderPersistedBusOff(s){const a=s?.canABusOffRecord||{},b=s?.canBBusOffRecord||{},aText=busOffRecordText(a,!!s?.mcpBusOffSnapshotValid,s?.mcpBusOffSnapshotAgeMs),bText=busOffRecordText(b,!!s?.twaiBusOffSnapshotValid,s?.twaiBusOffSnapshotAgeMs);$('sysMcpBusOffSnap').textContent=aText;$('sysTwaiBusOffAge').textContent=bText;$('sysTwaiBusOffSnap').textContent=bText+(s?.twaiBusOffSnapshotValid?(' · RX gap '+fmtMs(s.twaiBusOffSnapshotRxGapMs)):'');$('sysCanATxTrace').textContent=(s?.canATxTraceCount||0)?((s.canATxTraceCount||0)+" 帧 · 总线关闭 #"+(s.canATxTraceBusOffOrdinal||0)+' · '+aText):'—';$('sysCanBTxTrace').textContent=(s?.canBTxTraceCount||0)?((s.canBTxTraceCount||0)+" 帧 · 总线关闭 #"+(s.canBTxTraceBusOffOrdinal||0)+' · '+bText):'—'}
@@ -1874,6 +1884,17 @@ $('otaUpload').onclick=async()=>{
 
 let pageSnapshotBusy=false;
 async function fetchPageSnapshot(group){if(pageSnapshotBusy)return null;pageSnapshotBusy=true;try{return await jget('/api/snapshot?groups='+encodeURIComponent(group))}catch(e){return null}finally{pageSnapshotBusy=false}}
+const canTrafficRateState={mcp:{count:null,at:0,rate:null},twai:{count:null,at:0,rate:null}};
+function canTrafficRate(key,count){
+  const state=canTrafficRateState[key],now=Date.now(),next=Number(count);
+  if(!state||!Number.isFinite(next)||next<0)return null;
+  if(state.count!==null){
+    const elapsed=now-state.at;
+    const delta=next>=state.count?next-state.count:(0x100000000-state.count)+next;
+    state.rate=elapsed>0&&elapsed<=5000?delta*1000/elapsed:null;
+  }
+  state.count=next;state.at=now;return state.rate;
+}
 function renderHomeFast(s){
   const n=s?.nag||{},b=s?.blink||{},sum=s?.summon||{},t=s?.cantraffic||{},r=s?.r79||{};
   // HOME-only fast telemetry. Never mutates hidden Settings/LAB/feature-panel DOM.
@@ -1887,8 +1908,8 @@ function renderHomeFast(s){
 
   const bState=['已停止','运行中','总线故障','正在恢复'][sum.canState]||String(sum.canState??'—');$('canBBadge').textContent=bState;$('canBBadge').className='badge '+(sum.canState===1?'good':sum.canState===2?'bad':'warn');
 
-  const renderTraffic=(valueId,ageId,nameId,badgeId,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',roleName={PARTY:'车身功能',BODY:'车身控制',VH:'车辆控制',CHASSIS:'底盘控制'}[String(role).toUpperCase()]||'',badge=$(badgeId)?.textContent||'—';seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?'通信正常':seen?'暂无数据':'等待数据';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"暂未收到车辆数据":((roleName?roleName+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 前收到数据":" 前收到最后一条数据"))};
-  renderTraffic('canATraffic','canAAge','homeCanAName','canABadge',t.mcpTrafficSeen,t.mcpTrafficOnline,t.mcpTrafficAgeMs);renderTraffic('canBTraffic','canBAge','homeCanBName','canBBadge',t.twaiTrafficSeen,t.twaiTrafficOnline,t.twaiTrafficAgeMs);
+  const renderTraffic=(valueId,ageId,nameId,badgeId,rateKey,count,seen,online,age)=>{const v=$(valueId),a=$(ageId),role=$(nameId)?.dataset.role||'',roleName={PARTY:'车身功能',BODY:'车身控制',VH:'车辆控制',CHASSIS:'底盘控制'}[String(role).toUpperCase()]||'',badge=$(badgeId)?.textContent||'—',rate=canTrafficRate(rateKey,count);seen=!!seen;online=!!online;age=Number(age)||0;v.textContent=online?(rate===null?'通信正常':rate.toFixed(rate>=100?0:1)+' 帧/秒'):seen?'暂无数据':'等待数据';v.className='homeBusVal '+(online?'good':'nodata');a.textContent=!seen?"暂未收到车辆数据":((roleName?roleName+' · ':'')+badge+'\n'+fmtMs(age)+(online?" 前收到数据":" 前收到最后一条数据"))};
+  renderTraffic('canATraffic','canAAge','homeCanAName','canABadge','mcp',t.mcpRxCount,t.mcpTrafficSeen,t.mcpTrafficOnline,t.mcpTrafficAgeMs);renderTraffic('canBTraffic','canBAge','homeCanBName','canBBadge','twai',t.twaiRxCount,t.twaiTrafficSeen,t.twaiTrafficOnline,t.twaiTrafficAgeMs);
 
   renderR79Summary(r);
 }
@@ -2742,7 +2763,14 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
     q('s3xyFeatureToggle').checked=s3xyEnabled;q('s3xyFeatureDesc').textContent="使用 S3XY 按键执行已分配的车辆操作。";q('devicesNavBtn')?.classList.toggle('hiddenByProfile',!s3xyEnabled);q('bottomNav')?.classList.toggle('devicesHidden',!s3xyEnabled);
     if(!s3xyEnabled&&currentPage==='devices')showPage('settings');
     q('doorCancelToggle').checked=!!f.doorCancel;q('doorCancelDesc').textContent="按下前车门开启按键可取消变道。";
-    const restoreSupported=!!f.tlsscRestoreSupported,restoreVisible=restoreSupported||Number(window.__t2ProfileId)===6;q('bannedDangerHead')?.classList.toggle('hiddenByProfile',!restoreVisible);q('bannedDangerZone')?.classList.toggle('hiddenByProfile',!restoreVisible);q('tlsscRestoreRow').classList.toggle('show',restoreVisible);q('tlsscRestoreToggle').checked=restoreSupported&&!!f.tlsscRestore;q('tlsscRestoreToggle').disabled=!restoreSupported;q('tlsscRestoreDesc').textContent="禁止在公共道路使用";
+    const restoreSupported=!!f.tlsscRestoreSupported,restoreVisible=restoreSupported||Number(window.__t2ProfileId)===6;
+    q('bannedDangerHead')?.classList.toggle('hiddenByProfile',!restoreVisible);q('bannedDangerZone')?.classList.toggle('hiddenByProfile',!restoreVisible);q('tlsscRestoreRow').classList.toggle('show',restoreVisible);q('tlsscRestoreToggle').checked=restoreSupported&&!!f.tlsscRestore;q('tlsscRestoreToggle').disabled=!restoreSupported;q('tlsscRestoreDesc').textContent="禁止在公共道路使用";
+    const nr=!!f.tlsscNoRebootSupported,scheme=Math.min(5,Math.max(1,Number(f.tlsscNoRebootScheme)||1));
+    const schemeLabels={1:'稳定恢复（推荐）',2:'每次唤醒恢复一次',3:'唤醒后自动重试',4:'跟随原车信号',5:'快速恢复（实验）'};
+    const schemeSources={1:'推荐 · 本项目 R9，延续微雪固定窗口机制',2:'来源 · Kaiser eapnr3 / eapnr4',3:'来源 · Kaiser eapnr5',4:'来源 · Hypery Flipper Tesla',5:'来源 · Tesla-P4CAN-Ultra，有界修正版'};
+    q('tlsscNoRebootSchemeRow')?.classList.toggle('hiddenByProfile',!nr);if(q('tlsscNoRebootScheme')){q('tlsscNoRebootScheme').value=String(scheme);q('tlsscNoRebootScheme').disabled=!nr}if(q('tlsscNoRebootSchemeDesc'))q('tlsscNoRebootSchemeDesc').textContent=schemeSources[scheme];
+    q('tlsscReplayDiagnostics')?.classList.toggle('hiddenByProfile',!restoreVisible||!nr);if(q('tlsscReplaySchemeUi'))q('tlsscReplaySchemeUi').textContent=schemeLabels[scheme]||f.tlsscNoRebootSchemeName||'—';if(q('tlsscReplayCacheUi'))q('tlsscReplayCacheUi').textContent=!nr?'不支持':scheme===4?'逐帧跟随 · 无需主动缓存':f.tlsscNoRebootCachePersisted?('已保存 · DLC '+(f.tlsscReplayCacheDlc||'—')+' · '+(f.tlsscReplayCacheProfileName||'—')):f.tlsscNoRebootCacheValid?'正在保存':'等待真实 0x331';
+    const ms=v=>Number(v)>0?Number(v)+' ms':'—';if(q('tlsscReplayTimingUi'))q('tlsscReplayTimingUi').textContent=ms(f.tlsscReplayFirstCanBMs)+' / '+ms(f.tlsscReplayFirstTryMs)+' / '+ms(f.tlsscReplayFirstOkMs);if(q('tlsscReplayWakeUi'))q('tlsscReplayWakeUi').textContent=(f.tlsscReplayWindows||0)+' / '+(f.tlsscReplayWakeCount||0);if(q('tlsscReplayTxUi'))q('tlsscReplayTxUi').textContent=(f.tlsscReplayTxOk||0)+' / '+(f.tlsscReplayTxBusy||0)+' / '+(f.tlsscReplayTxGated||0)+' / '+(f.tlsscReplayTxFail||0);if(q('tlsscReplayStateUi'))q('tlsscReplayStateUi').textContent=(f.tlsscReplayState||'IDLE')+' / '+(f.tlsscReplayStop||f.tlsscReplayCacheReject||'NONE');
     const pedalSupported=!!f.pedalMapSupported;q('pedalMapSettingsRow')?.classList.toggle('hiddenByProfile',!pedalSupported);if(q('pedalMapSelect'))q('pedalMapSelect').disabled=!pedalSupported;if(q('pedalMapPerformance'))q('pedalMapPerformance').disabled=!pedalSupported;const apDriveSupported=!!f.apDriveProfileSupported,apRegen=Number(f.apDriveProfileRegenRaw??10),apRegenLabel=apDriveRegenName(apRegen);const apDriveRow=q('apDriveProfileSettingsRow');if(apDriveRow)apDriveRow.classList.toggle('hiddenByProfile',!apDriveSupported);if(q('apDriveProfileToggle')){q('apDriveProfileToggle').checked=apDriveSupported&&!!f.apDriveProfile;q('apDriveProfileToggle').disabled=!apDriveSupported}if(q('apDriveRegenSelect')){q('apDriveRegenSelect').value=String(apRegen);q('apDriveRegenSelect').disabled=!apDriveSupported}if(q('apDriveProfileDesc'))q('apDriveProfileDesc').textContent="AP 期间使用 Chill 加速和所选能量回收设置。";if(q('apDriveProfileOwnership'))q('apDriveProfileOwnership').textContent=f.apDriveProfile?"开启 · 仅 AP 期间":'OFF';if(q('apDriveProfileRegenStatus'))q('apDriveProfileRegenStatus').textContent=apRegenLabel+' · raw '+apRegen;
     if(q('s3MasterToggle'))q('s3MasterToggle').checked=s3xyEnabled;
     window.__t2HomeTlssc?.(f);
@@ -2773,6 +2801,7 @@ setInterval(()=>{if(universalBootReady){pollTick(false);renderHeartbeatSnapshot(
   q('s3xyFeatureToggle').onchange=async e=>{const v=e.target.checked;await applyS3xyMaster(v)};
 
   q('tlsscRestoreToggle').onchange=async e=>{const input=e.target,want=input.checked;input.disabled=true;try{const r=await post('/api/features/tlssc-restore?enabled='+(want?1:0));applyFeatures(await r.json())}catch(x){;await refreshFeatures()}};
+  q('tlsscNoRebootScheme').onchange=async e=>{const input=e.target,scheme=input.value;input.disabled=true;try{const r=await post('/api/features/tlssc-no-reboot?scheme='+encodeURIComponent(scheme));applyFeatures(await r.json())}catch(x){await refreshFeatures()}};
 
   q('resetSettingsBtn').onclick=()=>openModal('resetSettingsWarningModal');q('cancelResetSettings').onclick=()=>closeModal('resetSettingsWarningModal');q('confirmResetSettings').onclick=async()=>{showReconnectScreen("正在重置固件设置","保留车辆配置、Wi-Fi 设置和 S3XY 蓝牙数据。\n如果已禁用自动加入，请手动重新连接 T-2CAN Wi-Fi。");try{await post('/api/system/reset-settings');waitForT2CanReconnect({title:"正在重置固件设置"})}catch(e){q('profileRebootScreen').classList.remove('show');otaUiPhase='idle';}};
   q('resetNvsKeepBleBtn').onclick=()=>openModal('resetNvsKeepBleWarningModal');q('cancelResetNvsKeepBle').onclick=()=>closeModal('resetNvsKeepBleWarningModal');q('confirmResetNvsKeepBle').onclick=async()=>{showReconnectScreen("重置 NVS · 保留 S3XY 和 BLE","正在清除车辆配置、Wi-Fi、设置和诊断，同时保留 S3XY 注册信息、映射及 BLE 绑定。\n请重新连接默认 T2CAN Wi-Fi 并重新选择车辆配置。");try{await post('/api/system/reset-nvs-keep-ble');waitForT2CanReconnect({title:"重置 NVS · 保留 S3XY 和 BLE",minWaitMs:2600})}catch(e){q('profileRebootScreen').classList.remove('show');otaUiPhase='idle';}};
@@ -2929,9 +2958,18 @@ async function checkDisclaimer(){
  if(s&&universalBootReady&&!document.body.classList.contains('setup-active'))modal('disclaimerModal',s.agreed===false);
 }
 // TOOLS_FEATURES v8：默认仅展示售后范围内的常用入口；确认风险后才展示高级实验功能。
-const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
-const TOOLS_BASIC_FEATURE_IDS=['tnag','tblink','tulc','ttlssc','tcountry'];
+const TOOLS_FEATURE_MENU_IDS=['tmaster','tsrange','tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
+const TOOLS_BASIC_FEATURE_IDS=['tmaster','tnag','tblink','tulc','ttlssc','tcountry','tsrange'];
 const TOOLS_FEATURES=[
+ {g:'安全控制',id:'tmaster',name:'车辆增强功能总开关',desc:'默认开启；关闭将暂停所有车辆增强功能',get:'/api/features/master-tx',key:'enabled',
+  setUrl:v=>'/api/features/master-tx?enabled='+(v?1:0),
+  stateOn:'增强功能正常运行',stateOff:'全部增强功能已暂停',
+  confirmDisable:'确认暂停全部车辆增强功能？\n\n关闭后，AP免打扰、红绿灯启停、自动转向灯、免确认变道等功能将全部停止；Wi-Fi、网页和OTA仍可使用。',
+  detail:'控制所有车辆增强功能。关闭后所有功能发送会立即停止，但 Wi-Fi、网页、诊断和 OTA 保持可用；重新开启不会绕过硬件故障安全保护。'},
+ {g:'召唤设置',id:'tsrange',name:'无限距离召唤（实验）',desc:'定位改写实验；默认关闭，仅封闭场地',get:'/api/lab/summon-range',key:'enabled',
+  setUrl:v=>'/api/lab/summon-range?enabled='+(v?1:0),
+  confirmEnable:'确认开启无限距离召唤实验？\n\n仅限与公众交通隔离的封闭场地；必须持续按住召唤控制并随时准备停止。车辆仍可能执行自身的距离或安全限制。',
+  detail:'把新鲜车辆坐标 0x309 写入新鲜手机位置模板 0x3DB，107ms 错峰、单次发送、错误退避。不会绕过松手即停，也不能保证解除车辆底层 15m 法规限制。'},
  {g:'常用功能',id:'tnag',name:'AP 免打扰',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},
@@ -3043,7 +3081,7 @@ function controlHtml(f){
 function renderToolsGroups(){
  const holder=$id('toolsGroups');if(!holder)return;
  const liveTemperature='<div class="toolTemp"><span>当前电池温度</span><strong id="temp_tpreheat">等待车辆数据</strong></div>';
- const features=visibleToolsFeatures(),groups=['常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置','联动类','扩展功能'].filter(g=>features.some(f=>f.g===g));
+ const features=visibleToolsFeatures(),groups=['安全控制','常用功能','驾驶辅助','车辆控制','提示与识别','召唤设置','联动类','扩展功能'].filter(g=>features.some(f=>f.g===g));
  holder.innerHTML=groups.map(g=>'<div class="sectionhead tight"><div class="sectiontitle">'+g+'</div></div><section class="card">'+features.filter(f=>f.g===g).map(f=>'<div class="listrow expandable" id="row_'+f.id+'"><div class="toolInfo"><div class="listkey">'+f.name+'<span class="toolExpand">▾</span></div><div class="listdesc">'+f.desc+'</div><span class="toolState" id="state_'+f.id+'">读取中</span>'+(f.id==='tpreheat'?liveTemperature:'')+'</div><div class="toolControl">'+controlHtml(f)+'</div></div><div class="toolDetail" id="detail_'+f.id+'">'+f.detail+'</div>').join('')+'</section>').join('');
  features.forEach(f=>{
   const el=$id(f.options?'sel_'+f.id:f.id);if(el)el.onchange=()=>saveFeature(f,el);
@@ -3080,7 +3118,8 @@ function applyRowState(f,s,cap,noConfirm){
  }else el.checked=on;
  lastRead.set(f.id,f.options?el.value:el.checked);
  const paused=on&&f.id==='tblink'&&noConfirm;
- setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':on?'已开启':'关闭',supported&&on&&!paused&&!f.noOff);
+ const stateText=on?(f.stateOn||'已开启'):(f.stateOff||'关闭');
+ setState(f.id,!supported?(['talc','tr79a'].includes(f.id)&&!cap.lab?'LAB 不可用':'不支持'):paused?'已开启 · 暂停':f.noOff?'':stateText,supported&&on&&!paused&&!f.noOff);
  if(f.id==='tr79a'){paramVals.tr79a_delay=String(s.delaySeconds??2);paramVals.tr79a_manual=s.allowManualDriving?'1':'0'}
 }
 async function refreshTools(force=false){
@@ -3102,9 +3141,14 @@ async function refreshTools(force=false){
 }
 async function saveFeature(f,el){
  if(busy.has(f.id))return;
- busy.add(f.id);++epoch;el.disabled=true;
  const value=f.options?el.value:null,on=f.options?(f.noOff||value!=='off'):el.checked;
  const pv=f.options?(on?value:paramVals[f.id]||f.options[0][0]):paramVals[f.id];
+ const confirmText=on?f.confirmEnable:f.confirmDisable;
+ if(confirmText&&!confirm(confirmText)){
+  if(lastRead.has(f.id)){if(f.options)el.value=lastRead.get(f.id);else el.checked=lastRead.get(f.id)}
+  return;
+ }
+ busy.add(f.id);++epoch;el.disabled=true;
  if(lastRead.has(f.id)){if(f.options)el.value=lastRead.get(f.id);else el.checked=lastRead.get(f.id)}
  toolsMessage='正在保存…';notice(toolsMessage);
  const res=await jpost(f.setUrl(on,pv));
@@ -3119,10 +3163,24 @@ function applyHomeTlssc(s){
  const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;
  if(r){r.checked=enabled;r.disabled=!supported;setState('homeTlsscRestore',r.disabled?'不支持':r.checked?'已开启 · 免重启':'关闭',r.checked)}
  if(e){const supported=s.tlsscRestoreSupported===true,enabled=supported&&!!s.tlsscRestore;e.textContent=supported?(enabled?'开启':'关闭'):'不支持';e.className='v '+(enabled?'good':'')}
- if(n)n.textContent=!supported?'当前车型不支持 EAP 恢复':!enabled?'':s.tlsscNoReboot!==true?'EAP 已开启，但免重启联动异常':s.tlsscNoRebootPending?'EAP 已开启 · 正在学习车辆配置，下次唤醒自动恢复':'EAP 已开启 · 免重启已联动，每次车辆唤醒自动恢复';
+ if(n){let note=!supported?'当前车型不支持 EAP 恢复':!enabled?'':s.tlsscNoRebootSupported!==true?'EAP 已开启 · 当前车型仅使用原车跟随恢复':s.tlsscNoReboot!==true?'EAP 已开启，但免重启联动异常':s.tlsscNoRebootPending?'EAP 已开启 · 正在学习并保存真实 0x331':Number(s.tlsscReplayFirstOkMs)>0?'免重启已补发 '+(s.tlsscReplayFrames||0)+' 帧 · 首次 '+s.tlsscReplayFirstOkMs+' ms':'免重启缓存已就绪 · 等待 CAN B 首帧';n.textContent=note}
 }
 window.__t2HomeTlssc=applyHomeTlssc;
-async function refreshHomeTlssc(){applyHomeTlssc(await jget('/api/features/status'))}
+function applyHomeMasterTx(s){
+ const warning=$id('homeMasterTxWarning'),restore=$id('homeMasterTxRestore'),text=$id('homeMasterTxWarningText');
+ if(!warning)return;
+ const off=!!s&&s.masterTxEnabled===false;
+ warning.classList.toggle('tuUiHidden',!off);
+ if(restore)restore.disabled=false;
+ if(text)text.textContent='AP免打扰、红绿灯启停、自动转向灯等功能当前不会发送车辆请求。';
+}
+async function refreshHomeTlssc(){const s=await jget('/api/features/status');applyHomeTlssc(s);applyHomeMasterTx(s)}
+if($id('homeMasterTxRestore'))$id('homeMasterTxRestore').onclick=async()=>{
+ const btn=$id('homeMasterTxRestore'),text=$id('homeMasterTxWarningText');btn.disabled=true;if(text)text.textContent='正在恢复车辆增强功能…';
+ const res=await jpost('/api/features/master-tx?enabled=1');
+ if(!res.ok){btn.disabled=false;if(text)text.textContent='恢复失败，请检查连接后重试。';return}
+ await refreshHomeTlssc();
+};
 if($id('homeTlsscRestore'))$id('homeTlsscRestore').onchange=e=>{
  const target=$id('tlsscRestoreToggle'),want=e.target.checked;e.target.checked=false;
  if(target&&!target.disabled){target.checked=want;target.dispatchEvent(new Event('change',{bubbles:true}))}

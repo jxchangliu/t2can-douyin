@@ -333,6 +333,7 @@ static void canATraceFreezeBusOff(uint32_t now, uint8_t eflg, uint8_t txFailCons
 
 // Initialize the MCP2515 and publish readiness only after every stage succeeds.
 // All setup/recovery paths use the same checked sequence and MCP_CLOCK.
+static const char *lastMcpInitResult = "NOT_RUN";
 static bool mcpInitChecked() {
   mcpReady = false;
   const MCP2515::ERROR resetErr = Can_A.reset();
@@ -346,6 +347,11 @@ static bool mcpInitChecked() {
   const bool ok = resetErr == MCP2515::ERROR_OK &&
                   rateErr == MCP2515::ERROR_OK &&
                   modeErr == MCP2515::ERROR_OK;
+  const char *result = "OK";
+  if (resetErr != MCP2515::ERROR_OK) result = "RESET_FAILED";
+  else if (rateErr != MCP2515::ERROR_OK) result = "BITRATE_FAILED";
+  else if (modeErr != MCP2515::ERROR_OK) result = "MODE_FAILED";
+  __atomic_store_n(&lastMcpInitResult, result, __ATOMIC_RELEASE);
   mcpReady = ok;
   if (ok) {
     mcpTxFailConsecutive = 0;
@@ -430,10 +436,7 @@ static void canTaskMcp(void* arg) {
       const struct can_frame &rxf = prefetched[bi];
       processed++;
       const uint32_t frameNow = (uint32_t)millis();
-      const uint32_t previousCanAFrameMs = lastCanAFrameMs;
       lastCanAFrameMs = frameNow;
-      if (activeProfileUsesYlTopology())
-        tlsscReplayObserveTargetBusFrame(previousCanAFrameMs, frameNow);
       mcpRxCount++;
       canRxObserve(CAN_RX_BUS_PARTY, frameNow);
       if ((rxf.can_id & 0xC0000000UL) == 0) preheatRuntimeIngestCanA(rxf);
@@ -452,14 +455,13 @@ static void canTaskMcp(void* arg) {
       if (partyId == (activeProfileIsModelS2017() ? 0x218u : UI_CHASSIS_CONTROL_ID) && rxf.can_dlc >= 8)
         uiAutoLaneChangeObserveAndInjectCanA(rxf);
       if (activeProfileUsesYlTopology() && partyId == 0x331u && rxf.can_dlc == 8u) {
-        if (tlsscReplayStockFrameFresh(frameNow, prefetchedRxMs[bi])) {
-          twai_message_t stock = {}; // Payload container; Restore TX uses CAN A.
-          stock.identifier = 0x331u;
-          stock.data_length_code = 8u;
-          memcpy(stock.data, rxf.data, 8u);
-          const bool echoOk = doInjectTlsscRestore(stock);
-          tlsscReplayNotifyStockSeen(frameNow, echoOk);
-        }
+        // The head unit owns 0x331 right now: pause replay for 2 s.
+        tlsscReplayNotifyStockSeen(frameNow);
+        twai_message_t stock = {}; // Payload container; Restore TX uses CAN A.
+        stock.identifier = 0x331u;
+        stock.data_length_code = 8u;
+        memcpy(stock.data, rxf.data, 8u);
+        doInjectTlsscRestore(stock);
       }
       if (partyId == 0x7FF && rxf.can_dlc == 8)
         countryOverrideObserve7ffCanA(rxf, countryRxEpoch);
@@ -601,6 +603,50 @@ static void canTaskMcp(void* arg) {
   }
 }
 
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+// The isolated receive task only counts and logs raw frames.
+static void canTaskTwaiOnlyPassive(void *) {
+  for (;;) {
+    canTaskTwaiHeartbeatMs = (uint32_t)millis();
+    if (canTasksStopping || canMaintenanceActive()) {
+      canTaskTwaiQuiesced = true;
+      while (canTasksStopping || canMaintenanceActive())
+        vTaskDelay(pdMS_TO_TICKS(5));
+      canTaskTwaiQuiesced = false;
+      continue;
+    }
+    twai_message_t frame = {};
+    if (twai_receive(&frame, pdMS_TO_TICKS(10)) == ESP_OK) {
+      canUsbObserve(1, frame.identifier,
+                    (frame.extd ? 1u : 0u) | (frame.rtr ? 2u : 0u),
+                    frame.data_length_code, frame.data);
+      const uint32_t now = (uint32_t)millis();
+      lastCanBFrameMs = now;
+      canRxObserve(CAN_RX_BUS_VH, now);
+    }
+  }
+}
+
+static bool canStartTwaiOnlyPassiveTask() {
+  const BaseType_t result = xTaskCreatePinnedToCore(
+      canTaskTwaiOnlyPassive, "canBPassive", 4096, nullptr, 4, &canTaskTwaiHandle, 1);
+  if (result == pdPASS) return true;
+
+  twaiReady = false;
+  // Leave the stopped driver installed for the maintenance owner to release.
+  (void)twai_stop();
+  T2CAN_SERIAL_PRINTF("[CAN B] passive RX task creation failed: %d\n", result);
+  return false;
+}
+
+// Called while application TX is held and before installing the TWAI driver.
+// Apply the fallback for this session without rewriting the saved USB mode.
+static void canSelectTwaiOnlyPassive() {
+  __atomic_store_n(&canUsbPassiveMode, true, __ATOMIC_RELEASE);
+  __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_MCP_FAILED, __ATOMIC_RELEASE);
+}
+#endif
+
 static void canTaskTwai(void* arg) {
   T2CAN_SERIAL_PRINTLN("[CAN B] TWAI task started");
   unsigned long lastTwaiStatusMs = 0;
@@ -668,9 +714,11 @@ static void canTaskTwai(void* arg) {
         canBLastRxGapMs = rxGapMs;
         if (rxGapMs > canBMaxRxGapMs) canBMaxRxGapMs = rxGapMs;
       }
+      if (previousCanBFrameMs == 0u ||
+          (uint32_t)(frameNow - previousCanBFrameMs) >=
+              TLSSC_REPLAY_WAKE_SLEEP_MS_PURE)
+        tlsscReplayNotifyBusWake(frameNow);
       lastCanBFrameMs = frameNow;
-      if (!activeProfileUsesYlTopology())
-        tlsscReplayObserveTargetBusFrame(previousCanBFrameMs, frameNow);
       canRxObserve(CAN_RX_BUS_VH, frameNow);
       if (!f.extd && !f.rtr) preheatRuntimeIngestCanB(f);
       // Only standard 11-bit DATA frames may reach Tesla decoders or TX paths.
@@ -680,6 +728,15 @@ static void canTaskTwai(void* arg) {
         researchCaptureObserveVh((uint16_t)f.identifier, f.data_length_code, f.data);
         driverMonitorCaptureObserve(DRIVER_MONITOR_BUS_B, (uint16_t)f.identifier, f.data_length_code, f.data);
         switch (f.identifier) {
+        case SUMMON_RANGE_CAR_POS_ID:
+          summonRangeObserve309(f, countryRxEpoch, stockRxMs);
+          break;
+        case SUMMON_RANGE_PHONE_POS_ID:
+          summonRangeObserve3db(f, countryRxEpoch, stockRxMs);
+          break;
+        case SUMMON_RANGE_GOAL_POS_ID:
+          summonRangeObserve3dc(f);
+          break;
         case UI_CHASSIS_CONTROL_ID:
           uiAutoLaneChangeObserveAndInjectCanB(f);
           break;
@@ -727,10 +784,9 @@ static void canTaskTwai(void* arg) {
           break;
         case 0x331:
           if (activeCanBIsChassis()) {
-            if (tlsscReplayStockFrameFresh(frameNow, stockRxMs)) {
-              const bool echoOk = doInjectTlsscRestore(f);
-              tlsscReplayNotifyStockSeen(frameNow, echoOk);
-            }
+            // The head unit owns 0x331 right now: pause replay for 2 s.
+            tlsscReplayNotifyStockSeen(frameNow);
+            doInjectTlsscRestore(f);
           }
           break;
         // Model YL/public-DBC reference: UI_driverAssistMapData road context.
@@ -787,6 +843,7 @@ static void canTaskTwai(void* arg) {
                                      (uint32_t)millis());
     // Standard 3/Y carry 0x331 on Chassis CAN B.
     if (!activeProfileUsesYlTopology()) tlsscReplayTick((uint32_t)millis());
+    summonRangeService((uint32_t)millis(), countryRxEpoch);
     refreshSummonState();
     driverWindowLabServiceTick();
     preheatRuntimeTick();
@@ -991,7 +1048,7 @@ static bool recoveryMcpColdInit() {
 
 static bool recoveryTwaiInstallFresh() {
   twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT(
-      (gpio_num_t)CAN_TX, (gpio_num_t)CAN_RX,
+      (gpio_num_t)canTwaiActiveTxPin(), (gpio_num_t)canTwaiActiveRxPin(),
       canUsbPassive() ? TWAI_MODE_LISTEN_ONLY : TWAI_MODE_NORMAL);
   g.rx_queue_len = 256;
   g.tx_queue_len = TWAI_TX_QUEUE_LEN;
@@ -1062,8 +1119,7 @@ static bool recoveryTwaiFullReinit() {
     return false;
   }
 
-  pinMode(CAN_TX, INPUT);
-  pinMode(CAN_RX, INPUT);
+  canPinPutBothInputs();
   delay(50);
   return recoveryTwaiInstallFresh();
 }
@@ -1072,6 +1128,19 @@ static bool recoveryTwaiFullReinit() {
 // starts a controller. OTA must not touch flash until every owner has parked.
 static bool prepareCanForMaintenance() {
   __atomic_store_n(&canMaintenanceRequested, true, __ATOMIC_RELEASE);
+  // Pin discovery can own the new TX-less TWAI node before the legacy CAN
+  // runtime exists. Let that owner delete its node and PCNT channel before an
+  // OTA/reset handler inspects or uninstalls the legacy driver.
+  if (__atomic_load_n(&canPinDetectionActive, __ATOMIC_ACQUIRE)) {
+    const uint32_t pinWaitStarted = (uint32_t)millis();
+    while (__atomic_load_n(&canPinDetectionActive, __ATOMIC_ACQUIRE) &&
+           !__atomic_load_n(&canPinDetectionMaintenanceParked,
+                            __ATOMIC_ACQUIRE)) {
+      if ((uint32_t)((uint32_t)millis() - pinWaitStarted) >= 3000u)
+        return false;
+      vTaskDelay(pdMS_TO_TICKS(5));
+    }
+  }
   const bool supervisorSelf = canSupervisorHandle &&
       xTaskGetCurrentTaskHandle() == canSupervisorHandle;
   if (supervisorSelf)
@@ -1111,7 +1180,8 @@ static bool prepareCanForMaintenance() {
   // handle, whereas earlier drivers report INVALID_STATE. Do not extend this
   // exception to configured operation or a partially initialized controller.
   const bool setupOnly = !canMaintenanceObservedCanRuntime &&
-      (vehicleProfileSetupMode || vehicleProfileNvsError) &&
+      (vehicleProfileSetupMode || vehicleProfileNvsError ||
+       canHardwareFaultActive() || canPinDetectionMaintenanceParked) &&
       !canSupervisorHandle && !canTaskMcpHandle && !canTaskTwaiHandle &&
       !mcpReady && !twaiReady;
   // All CAN owners are parked; reset holds CAN A inactive and discards TX buffers.
@@ -1133,8 +1203,7 @@ static bool prepareCanForMaintenance() {
     return finish(false);
   }
   // Driver uninstall discards both queues and disables the peripheral.
-  pinMode(CAN_TX, INPUT);
-  pinMode(CAN_RX, INPUT);
+  canPinPutBothInputs();
   invalidateCanTxStateForFullRecovery();
   __atomic_store_n(&canMaintenanceStopped, true, __ATOMIC_RELEASE);
   return finish(true);
@@ -1146,14 +1215,16 @@ static void restartT2CanSafely() {
   ESP.restart();
 }
 
-static void recoveryStopCanTasks() {
+static bool recoveryStopCanTasks(uint32_t timeoutMs) {
   canTasksStopping = true;
-  canTaskMcpQuiesced = false;
-  canTaskTwaiQuiesced = false;
-
-  uint32_t start = (uint32_t)millis();
-  while ((!canTaskMcpQuiesced || !canTaskTwaiQuiesced) &&
-         (uint32_t)((uint32_t)millis() - start) < 300) {
+  const uint32_t start = (uint32_t)millis();
+  while ((canTaskMcpHandle && !canTaskMcpQuiesced) ||
+         (canTaskTwaiHandle && !canTaskTwaiQuiesced)) {
+    if ((uint32_t)((uint32_t)millis() - start) >= timeoutMs) {
+      // A live owner may still hold SPI or be inside the TWAI driver.
+      canTasksStopping = false;
+      return false;
+    }
     vTaskDelay(pdMS_TO_TICKS(5));
   }
 
@@ -1172,6 +1243,7 @@ static void recoveryStopCanTasks() {
   canTaskDiagnosticsResetPure(canTaskMcpDiagnostics);
   canTaskDiagnosticsResetPure(canTaskTwaiDiagnostics);
   vTaskDelay(pdMS_TO_TICKS(RECOVERY_TASK_STOP_SETTLE_MS));
+  return true;
 }
 
 static bool recoveryStartCanTasks() {
@@ -1182,17 +1254,50 @@ static bool recoveryStartCanTasks() {
   }
   BaseType_t b = xTaskCreatePinnedToCore(canTaskTwai, "canB", 8192, nullptr, 4, &canTaskTwaiHandle, 1);
   if (b != pdPASS) {
-    vTaskDelete(canTaskMcpHandle);
-    canTaskMcpHandle = nullptr;
     canTaskTwaiHandle = nullptr;
+    (void)recoveryStopCanTasks(300);
     return false;
   }
   return true;
 }
 
+enum class CanRecoveryResult : uint8_t {
+  Failed,
+  DualReady,
+  TwaiOnlyPassive,
+};
+
+// The supervisor owns both controllers and has parked/deleted the old RX tasks.
+static CanRecoveryResult recoveryReinitializeStoppedCan() {
+  const bool aOk = recoveryMcpColdInit();
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+  if (!aOk) canSelectTwaiOnlyPassive();
+#endif
+
+  if (!recoveryTwaiFullReinit()) return CanRecoveryResult::Failed;
+  lastCanAFrameMs = lastCanBFrameMs = 0;
+  canInitTime = millis();
+
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+  if (!aOk) {
+    return canStartTwaiOnlyPassiveTask() ? CanRecoveryResult::TwaiOnlyPassive
+                                         : CanRecoveryResult::Failed;
+  }
+#endif
+  if (!aOk || !recoveryStartCanTasks()) return CanRecoveryResult::Failed;
+
+  __atomic_store_n(&canHardwareBootState, (uint8_t)CAN_HW_BOOT_READY, __ATOMIC_RELEASE);
+  return CanRecoveryResult::DualReady;
+}
+
 static bool recoveryHardReinitialize(uint8_t reason, uint8_t diagReason) {
   if (canSubsystemBusy) return false;
-  canSubsystemBusy = true;
+  setCanSubsystemBusy(true);
+  if (canMaintenanceActive() || __atomic_load_n(&canUsbTransitionHeld, __ATOMIC_ACQUIRE)) {
+    // Maintenance or the queued USB mode change already owns the next step.
+    setCanSubsystemBusy(false);
+    return true;
+  }
   const int8_t bootCapHardIdx = bootCaptureHardStart(reason);
   canLastHardReinitReason = reason;
   canLastHardDiagReason = diagReason;
@@ -1207,29 +1312,32 @@ static bool recoveryHardReinitialize(uint8_t reason, uint8_t diagReason) {
   apDisplayBeginHardInitPure(apDisplayHold, (uint32_t)millis());
   portEXIT_CRITICAL(&stateMux);
 
-  recoveryStopCanTasks();
-  invalidateCanTxStateForFullRecovery();
-  bool aOk = recoveryMcpColdInit();
-  bool bOk = recoveryTwaiFullReinit();
-  bool tasksOk = aOk && bOk && recoveryStartCanTasks();
+  CanRecoveryResult result = CanRecoveryResult::Failed;
+  if (recoveryStopCanTasks(300)) {
+    invalidateCanTxStateForFullRecovery();
+    result = recoveryReinitializeStoppedCan();
+  }
 
-  lastCanAFrameMs = 0;
-  lastCanBFrameMs = 0;
-  canInitTime = millis();
   recoveryOneBusStaleStartMs = 0;
-  recoveryWakeAcquireStartMs = (reason == CAN_SUP_HARD_ACQUIRE || recoveryEverBothActive)
-                                 ? (uint32_t)millis() : 0;
-  canSubsystemBusy = false;
+  recoveryWakeAcquireStartMs = result == CanRecoveryResult::DualReady &&
+      (reason == CAN_SUP_HARD_ACQUIRE || recoveryEverBothActive) ? (uint32_t)millis() : 0;
+  // The degraded flag itself owns the failure hold. Do not reuse the generic
+  // administrative hold: it is sticky by design and would keep every legacy
+  // feature blocked even after a successful manual CAN retry.
+  setCanRecoverySafeDegraded(
+      result == CanRecoveryResult::Failed,
+      result == CanRecoveryResult::Failed ? diagReason : CAN_REC_NONE);
+  setCanSubsystemBusy(false);
 
-  if (!(aOk && bOk && tasksOk)) {
-    bootCaptureHardFinish(bootCapHardIdx, false);
+  bootCaptureHardFinish(bootCapHardIdx, result == CanRecoveryResult::DualReady);
+  if (result == CanRecoveryResult::Failed) {
     canHardReinitFailCount++;
-    T2CAN_SERIAL_PRINTF("[CAN SUP] hard CAN reinitialize FAILED A=%u B=%u tasks=%u\n",
-                  aOk ? 1 : 0, bOk ? 1 : 0, tasksOk ? 1 : 0);
+    T2CAN_SERIAL_PRINTLN("[CAN SUP] hard CAN reinitialize failed");
     return false;
   }
-  bootCaptureHardFinish(bootCapHardIdx, true);
-  T2CAN_SERIAL_PRINTLN("[CAN SUP] hard CAN reinitialize complete");
+  T2CAN_SERIAL_PRINTLN(result == CanRecoveryResult::DualReady
+      ? "[CAN SUP] both CAN channels recovered"
+      : "[CAN SUP] MCP unavailable; CAN B running in listen-only mode");
   return true;
 }
 
@@ -1237,40 +1345,31 @@ static void canRecoverySupervisorTick(uint32_t now) {
   canBusOffPersistenceService(now);
 }
 
-// Hardware mode changes have one owner: the CAN supervisor. USB waits for the
-// acknowledgement and starts a capture only after both controllers are ready.
+// Hardware mode changes have one owner: the CAN supervisor.
 static void canUsbModeService() {
   if (!__atomic_exchange_n(&canUsbModePending, false, __ATOMIC_ACQ_REL)) return;
+  const bool requestedPassive = canUsbPassive();
+  CanRecoveryResult result = CanRecoveryResult::Failed;
   bool ok = false;
   if (!canMaintenanceActive() && !canSubsystemBusy) {
-    canSubsystemBusy = true;
-    canTasksStopping = true;
-    const uint32_t started = (uint32_t)millis();
-    while ((!canTaskMcpQuiesced || !canTaskTwaiQuiesced) &&
-           (uint32_t)((uint32_t)millis() - started) < 1000U)
-      vTaskDelay(pdMS_TO_TICKS(5));
-    // Never delete a task that may still own SPI or touch the TWAI driver.
-    if (canTaskMcpQuiesced && canTaskTwaiQuiesced) {
-      if (canTaskMcpHandle) vTaskDelete(canTaskMcpHandle);
-      if (canTaskTwaiHandle) vTaskDelete(canTaskTwaiHandle);
-      canTaskMcpHandle = canTaskTwaiHandle = nullptr;
+    setCanSubsystemBusy(true);
+    if (recoveryStopCanTasks(1000)) {
       invalidateCanTxStateForFullRecovery();
-      const bool aOk = recoveryMcpColdInit();
-      const bool bOk = recoveryTwaiFullReinit();
-      canTasksStopping = false;
-      canTaskMcpQuiesced = canTaskTwaiQuiesced = false;
-      lastCanAFrameMs = lastCanBFrameMs = 0;
-      canInitTime = (uint32_t)millis();
-      ok = aOk && bOk && recoveryStartCanTasks();
-      // Leaving PASSIVE is persisted only after the hardware transition succeeds.
-      if (ok && !canUsbPassive()) ok = canUsbSaveMode(false);
+      result = recoveryReinitializeStoppedCan();
+      if (result == CanRecoveryResult::DualReady) {
+        // Leaving PASSIVE is persisted only after the dual hardware transition.
+        ok = requestedPassive || canUsbSaveMode(false);
+      } else if (result == CanRecoveryResult::TwaiOnlyPassive) {
+        ok = requestedPassive;
+      }
     }
-    canSubsystemBusy = false;
+    setCanSubsystemBusy(false);
   }
-  if (ok && canTxBarrierMutex && xSemaphoreTake(canTxBarrierMutex, pdMS_TO_TICKS(500)) == pdTRUE) {
+  // A downgraded ACTIVE request fails, but may be followed by a PASSIVE capture.
+  if ((ok || result == CanRecoveryResult::TwaiOnlyPassive) && canTxBarrierMutex &&
+      xSemaphoreTake(canTxBarrierMutex, pdMS_TO_TICKS(500)) == pdTRUE) {
     __atomic_store_n(&canUsbTransitionHeld, false, __ATOMIC_RELEASE);
-    canTxAdministrativeHold = canTxAdministrativeRequested ||
-                              canMaintenanceActive() || canUsbTxHeld();
+    refreshCanTxHoldLocked();
     xSemaphoreGive(canTxBarrierMutex);
   } else ok = false;
   __atomic_store_n(&canUsbModeResult, ok, __ATOMIC_RELEASE);
@@ -1278,13 +1377,32 @@ static void canUsbModeService() {
 }
 
 static bool canUsbRequestMode(bool passive) {
-  if (canMaintenanceActive() || !mcpReady || !twaiReady || !canSupervisorHandle ||
+  if (canMaintenanceActive() || canSubsystemBusy) return false;
+  // In the modular board's MCP-missing fallback, CAN B is already installed
+  // in hardware listen-only mode. Permit capture without a mode transition;
+  // ACTIVE and every dual-controller transition still require both devices.
+#if T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR
+  if (passive && !mcpReady && twaiReady && !canTaskMcpHandle &&
+      canTaskTwaiHandle && canUsbPassive() &&
+      __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE) == CAN_HW_BOOT_MCP_FAILED &&
+      !__atomic_load_n(&canUsbTransitionHeld, __ATOMIC_ACQUIRE) &&
+      !__atomic_load_n(&canUsbModePending, __ATOMIC_ACQUIRE)) {
+    twai_status_info_t status = {};
+    return twai_get_status_info(&status) == ESP_OK &&
+           status.state == TWAI_STATE_RUNNING;
+  }
+#endif
+  if (!mcpReady || !twaiReady || !canSupervisorHandle ||
       !canTaskMcpHandle || !canTaskTwaiHandle ||
       __atomic_load_n(&canUsbModePending, __ATOMIC_ACQUIRE)) return false;
   if (passive == canUsbPassive() &&
       !__atomic_load_n(&canUsbTransitionHeld, __ATOMIC_ACQUIRE)) return true;
   if (!canTxBarrierMutex || xSemaphoreTake(canTxBarrierMutex, pdMS_TO_TICKS(500)) != pdTRUE)
     return false;
+  if (canMaintenanceActive() || canSubsystemBusy || !mcpReady || !twaiReady) {
+    xSemaphoreGive(canTxBarrierMutex);
+    return false;
+  }
   __atomic_store_n(&canUsbTransitionHeld, true, __ATOMIC_RELEASE);
   canTxAdministrativeHold = true;
   xSemaphoreGive(canTxBarrierMutex);
@@ -1322,7 +1440,7 @@ static void canSupervisorTask(void* arg) {
     // concurrently published heartbeat can never look almost 2^32 ms old.
     now = (uint32_t)millis();
 
-    if (!canSubsystemBusy) {
+    if (!canSubsystemBusy && !canRecoverySafeDegraded) {
       // Independent task heartbeat: still advances while the vehicle is asleep.
       // Therefore silence on the CAN wires is not confused with a wedged task.
       bool graceDone = (uint32_t)(now - canInitTime) >= RECOVERY_TASK_START_GRACE_MS;
@@ -1455,9 +1573,10 @@ static void canSupervisorTask(void* arg) {
     portEXIT_CRITICAL(&canRecoveryMux);
 
     if (cmd != CAN_SUP_NONE && !canSubsystemBusy) {
-      if (!recoveryHardReinitialize(cmd, diagReason)) {
-        T2CAN_SERIAL_PRINTLN("[CAN SUP] subsystem recovery failed -> reboot T-2CAN");
-        restartT2CanSafely();
+      if (canRecoverySafeDegraded && cmd != CAN_SUP_HARD_MANUAL) {
+        T2CAN_SERIAL_PRINTLN("[CAN SUP] degraded mode ignores automatic restart request");
+      } else if (!recoveryHardReinitialize(cmd, diagReason)) {
+        T2CAN_SERIAL_PRINTLN("[CAN SUP] recovery failed -> Wi-Fi/OTA safe degraded mode");
       }
     }
 

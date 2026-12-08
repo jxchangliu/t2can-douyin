@@ -5,11 +5,11 @@
   },
   {
     "path": "README.md",
-    "sha256": "0bad23852164571f74051bdd39bbf44607a6689b6ce4f02e8e300bdf2ad95dee"
+    "sha256": "e2c77944e6aecbe0e9e1126ffe86e13b93c6b1a14f1a7c9c12730c716c977ff3"
   },
   {
     "path": "T2CAN-Universal-v3.30.3-LP_YL.ino",
-    "sha256": "ea58eb090a9bd9d994326a6633f27fa4d1972319f1d3d24eebd5f102552f8d0a"
+    "sha256": "674ccdade7bd7af80afc9e7fb0ee94d7c5df7e562dccc56b185ed077023aae3d"
   },
   {
     "path": "ap_display_hold_pure.h",
@@ -37,7 +37,11 @@
   },
   {
     "path": "board_profile.h",
-    "sha256": "193c37835256b49e79dd633f03f20caf1083521c67b77a5f4cce444e69a2f360"
+    "sha256": "f4a8f6e7216ced9e0f953473b80e67f21af29f705643c0e0e2e2cb9d62b13f5b"
+  },
+  {
+    "path": "boot_guard_pure.h",
+    "sha256": "cfa7c4635dd01c22896a6c157318ab36f5e22a6a4f63ec0c8166d393ce579f2d"
   },
   {
     "path": "build_opt.h",
@@ -57,11 +61,19 @@
   },
   {
     "path": "can_core.h",
-    "sha256": "60fa27fa6da9b864d237c3a9523216cc0e8727edd52b32db89dad815c7740160"
+    "sha256": "bc60910aed7103efb68fd2dc73331458de75575a7846d201d1ad6e66b18cae36"
   },
   {
     "path": "can_input_arbitration.h",
     "sha256": "fc2a9405cde2e83574ee7de4f0250f2b48df00771a12ba7fdedfb9d61b20e8a7"
+  },
+  {
+    "path": "can_pin_autodetect.h",
+    "sha256": "28bed493c2e42e57def2ef68d44b3f38df44c73698e73dd962306986948dbffe"
+  },
+  {
+    "path": "can_pin_autodetect_pure.h",
+    "sha256": "161dcd7e40ad7f70b428a3eda655a969e0940d2f4373cd1f6ba6798b8e33554b"
   },
   {
     "path": "can_research_capture.h",
@@ -73,7 +85,7 @@
   },
   {
     "path": "can_runtime.h",
-    "sha256": "b167416859e09db9c2abbff39d920665446939db34f9dedbf6d07ee6ef764ae5"
+    "sha256": "7e908a83f3470a3f74017fd2e7c87a3a8bc20e9efc6f621897a22834d060579c"
   },
   {
     "path": "can_task_diagnostics_pure.h",
@@ -81,7 +93,7 @@
   },
   {
     "path": "can_usb_logger.h",
-    "sha256": "0cc8197ace048cc57571c1c1681c23f90762e33dda20ea71d1bf1d86fe1dd789"
+    "sha256": "0786bc8687e3cc097f9f42f503ed5d9310bcfe18e76c0efaeabeebffbd097870"
   },
   {
     "path": "can_usb_logger_pure.h",
@@ -89,7 +101,7 @@
   },
   {
     "path": "can_usb_logger_task.h",
-    "sha256": "17ad79b14851879f354a1cd2d82a62504920456216e35bd514cde741c4f739bf"
+    "sha256": "f4e16dd60c4f876c8e23a280a15e22f7c13ef226aad58a6535dd795de2e78a5b"
   },
   {
     "path": "continuous_ap_frames_pure.h",
@@ -125,7 +137,7 @@
   },
   {
     "path": "dashboard_source.html",
-    "sha256": "00536f414b558d5a51dbb8a5918a0d243c7cb3c971b77bae91dd5913073b77fd"
+    "sha256": "70b80c11c9cdbd6653351adc2a6d3012592c52f79e2856f1746b204d650bd9ee"
   },
   {
     "path": "disclaimer.h",
@@ -161,7 +173,7 @@
   },
   {
     "path": "gpio_ctrl.h",
-    "sha256": "bc849a47b75af63873fb30d6a598820cd36ba9d04a453916a70d659d09669019"
+    "sha256": "78e800ec61a6c80f09fb74c7b41ad12bd6c62c7e03a51d0364cdc45667b4f43c"
   },
   {
     "path": "highland_hbstrobe.h",
@@ -169,7 +181,7 @@
   },
   {
     "path": "index_html.h",
-    "sha256": "d04d4aee4056818ea6991a97fc921b8050c948bcfbde2f82b6935635608b7eba"
+    "sha256": "dd6fcb19dcf5b2c01465a7562e73113cc8e67ae263a5e1a756822b765e6feb34"
   },
   {
     "path": "isa_suppression_pure.h",
@@ -182,6 +194,18 @@
   {
     "path": "lab_fonts.h",
     "sha256": "7c244ab7380f0e231a74e7ebde9f8e9856c7d1e54794a7b74b7bd2edd1e43dcb"
+  },
+  {
+    "path": "mobile_ap_transaction.h",
+    "sha256": "9842cdbdecb834474e85515ceacb350581b4abba765ddc81d589bc78fa421904"
+  },
+  {
+    "path": "mobile_hotspot_http.h",
+    "sha256": "2d77036bba04591aa524d58e92ee110370d22912d05992072547a76f8958aa88"
+  },
+  {
+    "path": "mobile_setup.h",
+    "sha256": "5ed0d36a2a752534f47c2ff91d9f401497e219173be69448c6938fc2967192ef"
   },
   {
     "path": "mode_h_pure.h",
@@ -217,7 +241,7 @@
   },
   {
     "path": "nvs_keep_ble_reset_pure.h",
-    "sha256": "6f0df19bfb97f406b265465a811fedc0dd97d935b4c513b3717be385d4a72913"
+    "sha256": "697e6ac8f83ad84b84a173822b71bdbc3d9eb52711bbd0e1b1bb7b3db18710bb"
   },
   {
     "path": "partitions_t2can_16MB.csv",
@@ -229,7 +253,7 @@
   },
   {
     "path": "pin_config.h",
-    "sha256": "bd049042562a163e521607d42a825dd93352c02553f4ec7047df550ce5a7ab0a"
+    "sha256": "b0bee16c678b478f2571fcaa727efc0e4b4539a9f65479eb479ffeab4b1b6c34"
   },
   {
     "path": "preheat_pure.h",
@@ -265,7 +289,7 @@
   },
   {
     "path": "s3xy_ble.h",
-    "sha256": "9a08107d087299307b69a76fbc032c39cb9e76229a2db4f4c1ea2fec172d720f"
+    "sha256": "d958f98209bfe0ba800da76fb3ab79900f2e52b3270cccd9c678887542c7550e"
   },
   {
     "path": "s3xy_notify_pure.h",
@@ -280,16 +304,20 @@
     "sha256": "9c4fa7bddb90bde69478705111d0ef424df0c03cc18338e884a11b6a4cfd479d"
   },
   {
+    "path": "summon_range_unlock_pure.h",
+    "sha256": "da3bfa7c5325cbb3015661f59583da95b59b89d1ebbc0dea3e0b5456378a6457"
+  },
+  {
     "path": "summon_state_pure.h",
     "sha256": "cb66c0d713d99669721dd0e195f0adda1fb0e541995f5f3a4f17a0ac937d8fd6"
   },
   {
     "path": "t2can_core_state.h",
-    "sha256": "12047a1ecc0aa0740c74af0a444ffb5099746c9977db2c25f46441a24f34ec12"
+    "sha256": "710c7ed2be52ef16f45140e7fce1858a89aed64645a3738d25950a456b586f0f"
   },
   {
     "path": "t2can_forward.h",
-    "sha256": "65a11d4790a72a1a6721c5aaa54a0562d60cdb1b34f8ca012b976fc896f62ee0"
+    "sha256": "e3fbd304211d82eec2e2b93a8b76e5c7545b5b972d76d88cf0475c5d028136cb"
   },
   {
     "path": "tesla_can_fields_pure.h",
@@ -305,7 +333,7 @@
   },
   {
     "path": "tlssc_replay_pure.h",
-    "sha256": "c664180645ca9178c5c241fe8a0a7fcdce83ed0bf06e79cb845da79cc2254e9f"
+    "sha256": "5d27f4df2f7d681f079fa8aac9eec13e134af1ae28911c1843c5bdd04c7c46da"
   },
   {
     "path": "tools/build_dashboard.py",
@@ -313,11 +341,15 @@
   },
   {
     "path": "tools/extension-controls.js",
-    "sha256": "e394c7430e523e8a19980c8c64e2a674abf77e8159fa09d23d7292944782713a"
+    "sha256": "c5dbfec67ee845609e703bb9e0716b87b6964c1147a1300171841b8ad7328688"
   },
   {
     "path": "tools/features.js",
-    "sha256": "3bb04da62afe4b0acefd0477bf8bfc798f80b161ba602b7ad2966436e35642d9"
+    "sha256": "c0afabc435edd758300bf297202c5b480ce1e6bbc394efe131981e20a103e659"
+  },
+  {
+    "path": "tools/requirements-dashboard.txt",
+    "sha256": "4a25235f5ff8aecdf4c11fbdef4f173ade302304fca4d43a127efca0da6bdedd"
   },
   {
     "path": "tsl9_hands_on_0x399_pure.h",
@@ -341,7 +373,7 @@
   },
   {
     "path": "vehicle_logic.h",
-    "sha256": "5bfd410563dbc39625cee211485bbd6219124060f6bf088367dbe5c15a763696"
+    "sha256": "8643b1c36dee2fe22c0e1dfc446dcd281e21e8c647d6466f24cfe848787fae9a"
   },
   {
     "path": "vehicle_profile.h",
@@ -353,6 +385,6 @@
   },
   {
     "path": "web_api.h",
-    "sha256": "0aeeb31fe2fcc2bde54e1971c26e02e23d9bdca00c828cfec4fe3a7802085498"
+    "sha256": "cc442e1bf48d3d18787723b8ce60d93887ecf55679cfe497ae97ccfc312d68a3"
   }
 ]

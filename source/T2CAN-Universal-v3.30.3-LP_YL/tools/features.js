@@ -1,7 +1,16 @@
 // TOOLS_FEATURES v8：默认仅展示售后范围内的常用入口；确认风险后才展示高级实验功能。
-const TOOLS_FEATURE_MENU_IDS=['tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
-const TOOLS_BASIC_FEATURE_IDS=['tnag','tblink','tulc','ttlssc','tcountry'];
+const TOOLS_FEATURE_MENU_IDS=['tmaster','tsrange','tnag','tpreheat','ttlssc','tnagm','thwg','tblink','tulc','tr79a','tcountry','tpedal','tvis','tdm','tisa','talc','thb','tdyn','tcap'];
+const TOOLS_BASIC_FEATURE_IDS=['tmaster','tnag','tblink','tulc','ttlssc','tcountry','tsrange'];
 const TOOLS_FEATURES=[
+ {g:'安全控制',id:'tmaster',name:'车辆增强功能总开关',desc:'默认开启；关闭将暂停所有车辆增强功能',get:'/api/features/master-tx',key:'enabled',
+  setUrl:v=>'/api/features/master-tx?enabled='+(v?1:0),
+  stateOn:'增强功能正常运行',stateOff:'全部增强功能已暂停',
+  confirmDisable:'确认暂停全部车辆增强功能？\n\n关闭后，AP免打扰、红绿灯启停、自动转向灯、免确认变道等功能将全部停止；Wi-Fi、网页和OTA仍可使用。',
+  detail:'控制所有车辆增强功能。关闭后所有功能发送会立即停止，但 Wi-Fi、网页、诊断和 OTA 保持可用；重新开启不会绕过硬件故障安全保护。'},
+ {g:'召唤设置',id:'tsrange',name:'无限距离召唤（实验）',desc:'定位改写实验；默认关闭，仅封闭场地',get:'/api/lab/summon-range',key:'enabled',
+  setUrl:v=>'/api/lab/summon-range?enabled='+(v?1:0),
+  confirmEnable:'确认开启无限距离召唤实验？\n\n仅限与公众交通隔离的封闭场地；必须持续按住召唤控制并随时准备停止。车辆仍可能执行自身的距离或安全限制。',
+  detail:'把新鲜车辆坐标 0x309 写入新鲜手机位置模板 0x3DB，107ms 错峰、单次发送、错误退避。不会绕过松手即停，也不能保证解除车辆底层 15m 法规限制。'},
  {g:'常用功能',id:'tnag',name:'AP 免打扰',desc:'减少辅助驾驶期间的方向盘接管提醒',get:'/api/nag/config',key:'enabled',
   setUrl:v=>'/api/nag/update?enabled='+(v?1:0),
   detail:'请求抑制 AP 握方向盘提醒。默认关闭，驾驶员仍须持续注意路况。'},

@@ -1570,7 +1570,7 @@ static bool s3xyMapperInit() {
   if (!s3xyBluetoothMasterIsEnabled()) return false;
   // Keep compatibility with Arduino-ESP32 BLEDevice versions where init()
   // returns void. Master OFF is implemented as a boot-time no-init state.
-  BLEDevice::init("T2CAN_S3XY_MULTI");
+  if (!BLEDevice::getInitialized()) BLEDevice::init("T2CAN_S3XY_MULTI");
 #if S3XY_DIAGNOSTICS_ENABLED
   // Compile-time stack name keeps this diagnostic compatible with Arduino-ESP32
   // releases that predate BLEDevice::getBLEStackString().
@@ -1685,13 +1685,11 @@ static void s3xyDisconnectFailedLink(uint8_t slot, uint8_t stateAfter) {
 static void s3xyRuntimeShutdown() {
   BLEClient *clients[S3XY_MAX_DEVICES + 1] = {};
   uint8_t clientCount = 0;
-  BLEClient *lastCreated = nullptr;
   bool initialized = false;
 
   portENTER_CRITICAL(&s3xyMux);
   s3xyRuntimeStopping = true;
   initialized = s3xyBleInitialized;
-  lastCreated = s3xyLastCreatedClient;
   for (uint8_t i = 0; i < S3XY_MAX_DEVICES; i++) {
     BLEClient *c = s3xyDevices[i].client;
     if (c) {
@@ -1720,12 +1718,8 @@ static void s3xyRuntimeShutdown() {
   s3xyClearTarget();
   s3xyClearBatchTargets();
 
-  // BLEDevice::deinit(false) deletes the most recently created BLEClient.
-  // Delete older clients while the stack is still alive, then leave the final
-  // pointer to BLEDevice so repeated OFF/ON cycles do not leak client objects.
-  for (uint8_t n = 0; n < clientCount; n++) {
-    if (clients[n] && clients[n] != lastCreated) delete clients[n];
-  }
+  // The phone GATT server owns the host for the entire boot.
+  for (uint8_t n = 0; n < clientCount; n++) { delete clients[n]; }
 
   portENTER_CRITICAL(&s3xyMux);
   s3xyProbeClient = nullptr;
@@ -1742,13 +1736,6 @@ static void s3xyRuntimeShutdown() {
     if (s3xyDevices[i].used) s3xyDevices[i].state = S3XY_MAP_OFF;
   }
   portEXIT_CRITICAL(&s3xyMux);
-
-  if (initialized) {
-    // false is mandatory: releasing BT memory makes same-boot re-enable
-    // impossible. Current Arduino-ESP32 deinit(false) tears down host/controller
-    // and resets its initialized flag while preserving reinitialization support.
-    BLEDevice::deinit(false);
-  }
 
   portENTER_CRITICAL(&s3xyMux);
   s3xyBleInitialized = false;
@@ -2612,6 +2599,7 @@ static void s3xyResetAllBluetoothData() {
 
   T2CAN_SERIAL_PRINTF("S3XY: Bluetooth data reset complete; removed bonds=%u; rebooting\n", (unsigned)removedBonds);
   vTaskDelay(pdMS_TO_TICKS(500));
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 

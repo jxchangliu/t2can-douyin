@@ -6,7 +6,8 @@
 static CanUsbQueue<512> canUsbQueue;
 static portMUX_TYPE canUsbMux = portMUX_INITIALIZER_UNLOCKED;
 static bool canUsbCapturing = false;
-static bool canUsbPassiveMode = false;
+// Stay fail-closed until NVS has initialized and the persisted mode is read.
+static bool canUsbPassiveMode = true;
 static bool canUsbTransitionHeld = false;
 static bool canUsbModePending = false;
 static bool canUsbModeResult = false;

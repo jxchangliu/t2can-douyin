@@ -337,6 +337,58 @@ static String nagStatsToJson() {
   return s;
 }
 
+static uint32_t tlsscReplayBootMsOrZero(uint32_t value) {
+  return value == BOOT_CAPTURE_UNSET ? 0u : value;
+}
+
+static void writeTlsscReplayDiagnostics(JsonWriterArduino &jw) {
+  TlsscReplayDiagnostics diag = {};
+  tlsscReplayDiagnosticsSnapshot(diag);
+  const bool proactive =
+      tlsscNoRebootStrategyProactivePure(diag.strategy);
+  jw.u32("tlsscNoRebootScheme", (uint32_t)diag.strategy);
+  jw.string("tlsscNoRebootSchemeName",
+            tlsscNoRebootStrategyNamePure(diag.strategy));
+  jw.boolean("tlsscNoRebootProactive", proactive);
+  jw.boolean("tlsscNoRebootReady",
+             !proactive || (diag.cacheValid && diag.cachePersisted));
+  jw.boolean("tlsscNoRebootCacheValid", diag.cacheValid);
+  jw.boolean("tlsscNoRebootCachePersisted", diag.cachePersisted);
+  jw.boolean("tlsscReplayBootEligible", diag.bootEligible);
+  jw.u32("tlsscReplayCacheBus", (uint32_t)diag.cacheBus);
+  jw.u32("tlsscReplayCacheProfile", (uint32_t)diag.cacheProfile);
+  jw.string("tlsscReplayCacheProfileName", vehicleProfileName(diag.cacheProfile));
+  jw.u32("tlsscReplayCacheDlc", (uint32_t)diag.cacheDlc);
+  jw.string("tlsscReplayCacheReject",
+            tlsscReplayStopNamePure(diag.cacheRejectReason));
+  jw.u32("tlsscReplayTxOk", diag.txOk);
+  jw.u32("tlsscReplayTxFail", diag.txFail);
+  jw.u32("tlsscReplayTxBusy", diag.txBusy);
+  jw.u32("tlsscReplayTxGated", diag.txGated);
+  jw.u32("tlsscReplayTxFailureStops", diag.txFailureStops);
+  jw.u32("tlsscReplayTxFailConsecutive", (uint32_t)diag.txFailConsecutive);
+  jw.i32("tlsscReplayLastError", diag.lastError);
+  jw.string("tlsscReplayLastOutcome",
+            tlsscReplayTxOutcomeName(diag.lastOutcome));
+  jw.u32("tlsscReplayLeaseEpoch", diag.leaseEpoch);
+  jw.u32("tlsscReplayCurrentEpoch", canTxEpochSnapshot());
+  jw.u32("tlsscReplayFirstCanBMs",
+         tlsscReplayBootMsOrZero(bootCapFirstCanBMs));
+  jw.u32("tlsscReplayFirstTryMs",
+         tlsscReplayBootMsOrZero(diag.firstTryBootMs));
+  jw.u32("tlsscReplayFirstOkMs",
+         tlsscReplayBootMsOrZero(diag.firstOkBootMs));
+  jw.u32("tlsscReplayFirstStockMs",
+         tlsscReplayBootMsOrZero(diag.firstStockBootMs));
+  jw.u32("tlsscReplayStockRx", diag.stockRx);
+  jw.u32("tlsscReplayStockGapEvents", diag.stockGapEvents);
+  jw.u32("tlsscReplayLastStockGapMs", diag.lastStockGapMs);
+  jw.u32("tlsscReplayMaxStockGapMs", diag.maxStockGapMs);
+  jw.u32("tlsscReplayWindows", (uint32_t)diag.windows);
+  jw.u32("tlsscReplayWakeCount", diag.wakeCount);
+  jw.u32("tlsscReplayLastWakeMs", diag.lastWakeMs);
+}
+
 static String summonStatsToJson() {
   const uint32_t now = (uint32_t)millis();
   bool tlssc, tlsscHighwayGate, tlsscNoaBlock, tlsscOwned, tlsscClear, ap, parked, summon, aca, spr;
@@ -445,7 +497,7 @@ static String summonStatsToJson() {
   const bool twaiStatusOk = (twai_get_status_info(&st) == ESP_OK);
 
   String out;
-  out.reserve(2600);
+  out.reserve(3600);
   JsonWriterArduino jw(out);
   jw.raw("monitoring", "true");
   jw.boolean("tlssc", tlssc);
@@ -458,30 +510,13 @@ static String summonStatsToJson() {
   TlsscReplayStatePure replay = {};
   tlsscReplaySnapshot(replay);
   jw.boolean("tlsscNoReboot", tlsscNoRebootEnabled);
-  jw.boolean("tlsscNoRebootReady", tlsscReplayCacheValid);
-  jw.boolean("tlsscReplayBootEligible", tlsscReplayBootEligible);
+  writeTlsscReplayDiagnostics(jw);
   jw.string("tlsscReplayState", tlsscReplayStateNamePure(replay.state));
   jw.boolean("tlsscReplayOwned",
              replay.state == (uint8_t)TLSSC_REPLAY_ACTIVE_PURE ||
              replay.state == (uint8_t)TLSSC_REPLAY_YIELD_PURE);
   jw.u32("tlsscReplayFrames", (uint32_t)(replay.frames));
-  jw.u32("tlsscReplayMaxFrames", (uint32_t)TLSSC_REPLAY_MAX_FRAMES_PURE);
-  jw.u32("tlsscReplayIntervalMs", tlsscReplayIntervalPure(replay, now));
-  jw.u32("tlsscReplayWindowMs", TLSSC_REPLAY_WINDOW_MS_PURE);
-  jw.u32("tlsscReplayWakeFastMs", TLSSC_REPLAY_WAKE_FAST_MS_PURE);
   jw.u32("tlsscReplayYields", (uint32_t)(replay.yields));
-  jw.u32("tlsscReplayCycleFrames", (uint32_t)(replay.cycleFrames));
-  jw.u32("tlsscReplayCycleMaxFrames",
-         (uint32_t)TLSSC_REPLAY_CYCLE_MAX_FRAMES_PURE);
-  jw.u32("tlsscReplayRenews", (uint32_t)(replay.renews));
-  jw.u32("tlsscReplayWakes", (uint32_t)(replay.wakes));
-  jw.u32("tlsscReplayStockRx", tlsscReplayStockRx);
-  jw.u32("tlsscReplayEchoStale", tlsscReplayEchoStale);
-  jw.boolean("tlsscReplayLastEchoOk", tlsscReplayLastEchoOk);
-  jw.u32("tlsscReplayTxOk", tlsscReplayTxOk);
-  jw.u32("tlsscReplayTxFail", tlsscReplayTxFail);
-  jw.u32("tlsscReplayTxBusy", tlsscReplayTxBusy);
-  jw.u32("tlsscReplayTxSkip", tlsscReplayTxSkip);
   jw.string("tlsscReplayStop", tlsscReplayStopNamePure(replay.stopReason));
   jw.u32("tlsscReplayWindowAgeMs",
          replay.windowStartMs ? (uint32_t)(now - replay.windowStartMs) : 0u);
@@ -1106,6 +1141,8 @@ struct CanTrafficUiSnapshot {
   uint32_t twaiLastMs;
   uint32_t mcpAgeMs;
   uint32_t twaiAgeMs;
+  uint32_t mcpCount;
+  uint32_t twaiCount;
 };
 
 static CanTrafficUiSnapshot canTrafficUiSnapshot() {
@@ -1121,6 +1158,8 @@ static CanTrafficUiSnapshot canTrafficUiSnapshot() {
   t.twaiAgeMs = t.twaiSeen ? (uint32_t)(now - lastB) : 0;
   t.mcpOnline = t.mcpSeen && t.mcpAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
   t.twaiOnline = t.twaiSeen && t.twaiAgeMs <= CAN_TRAFFIC_UI_FRESH_MS;
+  t.mcpCount = __atomic_load_n(&canARxCount, __ATOMIC_RELAXED);
+  t.twaiCount = __atomic_load_n(&canBRxCount, __ATOMIC_RELAXED);
   return t;
 }
 
@@ -1135,9 +1174,11 @@ static String canTrafficStatsToJson() {
   jw.boolean("mcpTrafficSeen", t.mcpSeen);
   jw.boolean("mcpTrafficOnline", t.mcpOnline);
   jw.u32("mcpTrafficAgeMs", t.mcpAgeMs);
+  jw.u32("mcpRxCount", t.mcpCount);
   jw.boolean("twaiTrafficSeen", t.twaiSeen);
   jw.boolean("twaiTrafficOnline", t.twaiOnline);
   jw.u32("twaiTrafficAgeMs", t.twaiAgeMs);
+  jw.u32("twaiRxCount", t.twaiCount);
   jw.u32("trafficFreshMs", CAN_TRAFFIC_UI_FRESH_MS);
   jw.u32("mcpRxOverflowCount", overflowCount);
   jw.u32("mcpRxOverflowLastAgeMs", overflowLastMs ? millis() - overflowLastMs : 999999UL);
@@ -1198,6 +1239,51 @@ static String systemStatsToJson() {
   const bool canBRecordCurrent =
       canBusOffPersistenceBoot[1] == CAN_BUS_OFF_BOOT_CURRENT;
   jw.string("fwVersion", FW_VERSION);
+  jw.string("boardId", T2CAN_BOARD_ID);
+  jw.string("boardName", T2CAN_BOARD_NAME);
+  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
+  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
+  jw.u32("mcpCs", (uint32_t)MCP2515_CS);
+  jw.i32("mcpInt", (int32_t)MCP2515_INT);
+  jw.i32("mcpReset", (int32_t)MCP2515_RST);
+  jw.u32("mcpSck", (uint32_t)MCP2515_SCLK);
+  jw.u32("mcpMosi", (uint32_t)MCP2515_MOSI);
+  jw.u32("mcpMiso", (uint32_t)MCP2515_MISO);
+  jw.u32("twaiTx", (uint32_t)canTwaiActiveTxPin());
+  jw.u32("twaiRx", (uint32_t)canTwaiActiveRxPin());
+  jw.boolean("canPinAutoDetectSupported",
+             T2CAN_BOARD_PROFILE == T2CAN_BOARD_N16R8_MODULAR);
+  jw.boolean("canPinDetectionActive", canPinDetectionActive);
+  jw.string("canPinDetectPhase", canPinDetectPhaseName(canPinDetectPhase));
+  jw.string("canPinPreferredDirection",
+            canPinDirectionName(canPinPreferredDirection));
+  jw.string("canPinConfirmedDirection",
+            canPinDirectionName(canPinConfirmedDirection));
+  jw.string("canPinSavedDirection", canPinDirectionName(canPinSavedDirection));
+  jw.boolean("canPinDirectionPersisted", canPinDirectionPersisted);
+  jw.boolean("canPinNvsHealthy", canPinNvsHealthy);
+  jw.u32("canPinPreferredValidFrames", canPinPreferredTotalFrames);
+  jw.u32("canPinPreferredBurstFrames", canPinPreferredBurstFrames);
+  jw.u32("canPinPreferredDistinctIds", canPinPreferredDistinctIds);
+  jw.u32("canPinAlternateBurstFrames", canPinAlternateBurstFrames);
+  jw.u32("canPinAlternateDistinctIds", canPinAlternateDistinctIds);
+  jw.u32("canPinAlternateActivityMs", canPinAlternateActivityMs);
+  jw.u32("canPinAlternateEdgesLastWindow", canPinAlternateEdgesLastWindow);
+  jw.u32("canPinProbeErrorEvents", canPinProbeErrorEvents);
+  jw.string("canPinLastError", canPinErrorName(canPinLastError));
+  const uint8_t hardwareBootState = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
+  jw.string("hardwareBootState", canHardwareBootStateName(hardwareBootState));
+  jw.boolean("hardwareSafeMode", canHardwareFaultActive() ||
+                                  canRecoverySafeDegraded || bootLoopSafeMode);
+  jw.boolean("canSafeDegraded", canRecoverySafeDegraded);
+  jw.u32("canSafeDegradedCount", canRecoverySafeDegradedCount);
+  jw.string("canSafeDegradedReason",
+            canRecoveryDiagnosticReasonName(canRecoverySafeDegradedReason));
+  jw.boolean("bootLoopSafeMode", bootLoopSafeMode);
+  jw.u32("unexpectedRestartStreak", rtcUnexpectedRestartStreak);
+  jw.boolean("masterTxEnabled", featureMasterTxEnabled);
+  jw.i32("resetReasonCode", (int32_t)bootResetReason);
+  jw.string("resetReasonName", resetReasonName(bootResetReason));
   jw.u32("freeHeap", freeHeap);
   jw.u32("minFreeHeap", minFreeHeap);
   jw.u32("largestHeapBlock", largestHeapBlock);
@@ -1641,29 +1727,33 @@ static bool wifiApConfigValid(const String &ssid, const String &password, String
   return true;
 }
 
-static void wifiApLoadConfig(String &ssid, String &password) {
-  wifiApBuildDefaultSsid(ssid);
-  password = "12345678";
-  Preferences p;
-  if (p.begin("wifiap", true)) {
-    const String storedSsid = p.getString("ssid", "");
-    const String storedPass = p.getString("pass", "");
-    p.end();
-    String ignored;
-    if (wifiApConfigValid(storedSsid, storedPass, &ignored)) {
-      ssid = storedSsid;
-      password = storedPass;
+struct MobileApConfig { char ssid[33], password[64]; };
+static bool wifiApLoadConfig(String &ssid, String &password) {
+  MobileApConfig stored{}; bool found=false;
+  if (!nvsCheckedReadBlob("wifiap", "cfg2", &stored, sizeof(stored), found)) return false;
+  if (!found) {
+    // R14 and earlier stored the two strings separately. A read error must not
+    // turn a previously protected AP back into a factory-default network.
+    nvs_handle_t h; const esp_err_t opened=nvs_open("wifiap",NVS_READONLY,&h);
+    esp_err_t sr=ESP_ERR_NVS_NOT_FOUND, pr=ESP_ERR_NVS_NOT_FOUND;
+    if (opened==ESP_OK) {
+      size_t ns=sizeof(stored.ssid), np=sizeof(stored.password);
+      sr=nvs_get_str(h,"ssid",stored.ssid,&ns); pr=nvs_get_str(h,"pass",stored.password,&np);
+      nvs_close(h);
+    } else if (opened!=ESP_ERR_NVS_NOT_FOUND) return false;
+    if (sr==ESP_ERR_NVS_NOT_FOUND && pr==ESP_ERR_NVS_NOT_FOUND) {
+      wifiApBuildDefaultSsid(ssid); password="12345678"; return true;
     }
+    if (sr!=ESP_OK || pr!=ESP_OK) return false;
   }
+  if (stored.ssid[32] || stored.password[63] || !wifiApConfigValid(stored.ssid,stored.password)) return false;
+  ssid=stored.ssid; password=stored.password; return true;
 }
 
 static bool wifiApPersistConfig(const String &ssid, const String &password) {
-  Preferences p;
-  if (!p.begin("wifiap", false)) return false;
-  const size_t a = p.putString("ssid", ssid);
-  const size_t b = p.putString("pass", password);
-  p.end();
-  return a > 0 && b > 0;
+  if (!wifiApConfigValid(ssid,password)) return false;
+  MobileApConfig stored{}; memcpy(stored.ssid,ssid.c_str(),ssid.length()); memcpy(stored.password,password.c_str(),password.length());
+  return nvsCheckedWriteBlob("wifiap","cfg2",&stored,sizeof(stored));
 }
 
 static bool wifiApStartOnce(const String &ssid, const String &password) {
@@ -1680,21 +1770,18 @@ static bool wifiApStartOnce(const String &ssid, const String &password) {
   return false;
 }
 
-static bool wifiApActivate(const String &requestedSsid, const String &requestedPassword, bool allowFallback) {
-  WiFi.softAPdisconnect(true);
-  delay(100);
-  WiFi.mode(WIFI_AP);
-  delay(100);
-  if (wifiApStartOnce(requestedSsid, requestedPassword)) return true;
-  if (!allowFallback) return false;
+static bool wifiApActivate(const String &ssid, const String &password) {
+  WiFi.softAPdisconnect(true); delay(100); WiFi.mode(WIFI_AP); delay(100);
+  return wifiApStartOnce(ssid,password);
+}
+#include "mobile_ap_transaction.h"
 
-  String fallbackSsid;
-  wifiApBuildDefaultSsid(fallbackSsid);
-  const String fallbackPassword = "12345678";
-  T2CAN_SERIAL_PRINTLN("WiFi: custom AP failed; restoring fail-safe default AP");
-  if (!wifiApStartOnce(fallbackSsid, fallbackPassword)) return false;
-  wifiApPersistConfig(fallbackSsid, fallbackPassword);
-  return true;
+static bool mobileSetHotspotPassword(const uint8_t *bytes, size_t count) {
+  if (!MobileSetup::validPassword(bytes,count)) return false;
+  String requested(reinterpret_cast<const char *>(bytes),count);
+  String ssid=wifiApActiveSsid;
+  if (ssid.isEmpty()) wifiApBuildDefaultSsid(ssid);
+  return requested.length()==count && wifiApChange(ssid,requested);
 }
 
 static String wifiApJsonEscape(const String &in) {
@@ -1716,12 +1803,18 @@ static String wifiApStatusJson() {
   return j;
 }
 
+#include "mobile_hotspot_http.h"
+
 static void httpWifiStatus() {
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", wifiApStatusJson());
 }
 
 static void httpWifiApply() {
+  if (!isHotspotClient()) {server.send(403,"application/json","{\"error\":\"join-device-hotspot\"}");return;}
+  if (server.hasHeader("Origin") && server.header("Origin") != String("http://") + WiFi.softAPIP().toString()) {
+    server.send(403,"application/json","{\"error\":\"invalid-origin\"}"); return;
+  }
   if (!server.hasArg("ssid")) {
     server.send(400, "application/json", "{\"ok\":false,\"error\":\"missing ssid\"}");
     return;
@@ -1743,10 +1836,6 @@ static void httpWifiApply() {
                 String("{\"ok\":false,\"error\":\"") + wifiApJsonEscape(err) + "\"}");
     return;
   }
-  if (!wifiApPersistConfig(ssid, password)) {
-    server.send(500, "application/json", "{\"ok\":false,\"error\":\"NVS write failed\"}");
-    return;
-  }
   const bool changed = (ssid != wifiApActiveSsid) || (password != wifiApActivePassword);
   String resp = String("{\"ok\":true,\"reconnecting\":") + (changed ? "true" : "false") +
                 ",\"ssid\":\"" + wifiApJsonEscape(ssid) + "\"}";
@@ -1756,7 +1845,7 @@ static void httpWifiApply() {
 
   // Only the SoftAP is recycled. CAN, BLE and the MCU remain running.
   delay(450);  // allow the HTTP response to leave before the client is dropped
-  const bool ok = wifiApActivate(ssid, password, true);
+  const bool ok = wifiApChange(ssid, password);
   T2CAN_SERIAL_PRINTF("WiFi: AP config apply %s · SSID=%s IP=%s\n",
                 ok ? "OK" : "FAILED", wifiApActiveSsid.c_str(), WiFi.softAPIP().toString().c_str());
 }
@@ -2186,6 +2275,68 @@ static void httpOtaStatus() {
     server.send(200, "application/json", otaStatusJson());
 }
 
+static void otaProbeRelease() {
+  if (otaBoardProbe) {
+    free(otaBoardProbe);
+    otaBoardProbe = nullptr;
+  }
+  otaBoardProbeLen = 0u;
+}
+
+static bool otaProbeAllocate() {
+  otaProbeRelease();
+  otaBoardProbe = static_cast<uint8_t *>(malloc(OTA_BOARD_PROBE_BYTES));
+  return otaBoardProbe != nullptr;
+}
+
+static bool otaProbeContains(const char *needle) {
+  const size_t n = strlen(needle);
+  if (!otaBoardProbe || !n || otaBoardProbeLen < n) return false;
+  for (size_t i = 0; i + n <= otaBoardProbeLen; ++i)
+    if (memcmp(otaBoardProbe + i, needle, n) == 0) return true;
+  return false;
+}
+
+static bool otaValidateAndBegin() {
+  const bool ours = otaProbeContains(T2CAN_RELEASE_VERSION_PREFIX);
+  if (!ours) {
+    otaRecordFailure("family", "Not a JXCL T2CAN firmware release", 0);
+    otaProbeRelease();
+    return false;
+  }
+  const bool own = otaProbeContains(T2CAN_BOARD_ID);
+  if (!own) {
+    otaRecordFailure("board", "JXCL firmware is for a different board", 0);
+    otaProbeRelease();
+    return false;
+  }
+  if (!prepareCanForMaintenance()) {
+    otaRecordFailure("maintenance",
+                     "CAN stop not confirmed; OTA refused. Reboot required.", 0);
+    otaProbeRelease();
+    return false;
+  }
+  if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+    otaRecordFailure("begin",
+        Update.getError() ? Update.errorString() :
+        "Update begin failed without an error code", Update.getError());
+    otaProbeRelease();
+    return false;
+  }
+  otaUpdateBegun = true;
+  otaBoardChecked = true;
+  otaStage = "write";
+  const size_t buffered = otaBoardProbeLen;
+  const size_t written = Update.write(otaBoardProbe, buffered);
+  otaProbeRelease();
+  if (written != buffered) {
+    otaRecordFailure("write", Update.errorString(), Update.getError());
+    Update.abort();
+    return false;
+  }
+  return true;
+}
+
 static void httpOtaUpload() {
     HTTPUpload &up = server.upload();
 
@@ -2203,21 +2354,31 @@ static void httpOtaUpload() {
         otaStage      = "begin";
         otaUpdateError = 0;
         otaErrMsg[0]  = '\0';
+        otaBoardChecked = false;
+        otaUpdateBegun = false;
+        if (!otaProbeAllocate())
+            otaRecordFailure("memory", "OTA signature buffer allocation failed", 0);
         T2CAN_SERIAL_PRINTF("[OTA] Start: %s\n", up.filename.c_str());
-
-        if (!prepareCanForMaintenance()) {
-            otaRecordFailure("maintenance", "CAN stop not confirmed; OTA refused. Reboot required.", 0);
-            return;
-        }
-        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
-            otaRecordFailure("begin", Update.getError() ? Update.errorString() : "Update begin failed without an error code", Update.getError());
-            T2CAN_SERIAL_PRINTF("[OTA] begin() failed: %s\n", otaErrMsg);
-        }
     } else if (up.status == UPLOAD_FILE_WRITE) {
         otaBytes += up.currentSize; // Received payload, including failed writes.
         if (!otaError) {
-            otaStage = "write";
-            if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+            if (!otaBoardChecked) {
+                const size_t room = OTA_BOARD_PROBE_BYTES - otaBoardProbeLen;
+                const size_t take = up.currentSize < room ? up.currentSize : room;
+                memcpy(otaBoardProbe + otaBoardProbeLen, up.buf, take);
+                otaBoardProbeLen += take;
+                const bool ours = otaProbeContains(T2CAN_RELEASE_VERSION_PREFIX);
+                if ((ours && otaProbeContains(T2CAN_BOARD_ID)) ||
+                    otaBoardProbeLen == OTA_BOARD_PROBE_BYTES) {
+                  (void)otaValidateAndBegin();
+                }
+                if (take < up.currentSize && !otaError && otaBoardChecked &&
+                    Update.write(up.buf + take, up.currentSize - take) !=
+                        up.currentSize - take) {
+                  otaRecordFailure("write", Update.errorString(), Update.getError());
+                  Update.abort();
+                }
+            } else if (Update.write(up.buf, up.currentSize) != up.currentSize) {
                 otaRecordFailure("write", Update.errorString(), Update.getError());
                 Update.abort();
                 T2CAN_SERIAL_PRINTF("[OTA] write() failed: %s\n", otaErrMsg);
@@ -2225,16 +2386,19 @@ static void httpOtaUpload() {
         }
     } else if (up.status == UPLOAD_FILE_END) {
         otaUploadEnded = true;
-        if (!otaError && Update.end(true)) {
+        if (!otaError && !otaBoardChecked)
+            otaRecordFailure("signature", "JXCL firmware or board signature missing", 0);
+        if (!otaError && otaUpdateBegun && Update.end(true)) {
             otaSuccess = true;
             otaStage   = "complete";
             otaTotal   = otaBytes;
             T2CAN_SERIAL_PRINTF("[OTA] Success: %u bytes\n", up.totalSize);
         } else if (!otaError) {
             otaRecordFailure("end", Update.errorString(), Update.getError());
-            Update.abort();
+            if (otaUpdateBegun) Update.abort();
             T2CAN_SERIAL_PRINTF("[OTA] end() failed: %s\n", otaErrMsg);
         }
+        otaProbeRelease();
         otaInProgress = false;
     } else if (up.status == UPLOAD_FILE_ABORTED) {
         // totalSize counts dispatched chunks; currentSize may contain a final
@@ -2242,11 +2406,12 @@ static void httpOtaUpload() {
         const uint32_t received = up.totalSize + (otaUploadEnded ? 0 : up.currentSize);
         if (received > otaBytes) otaBytes = received;
         const uint8_t priorError = Update.getError();
-        Update.abort();
+        if (otaUpdateBegun) Update.abort();
         if (!otaError) {
             otaRecordFailure("abort", "Upload interrupted (connection closed or receive timeout)",
                              priorError ? priorError : Update.getError());
         }
+        otaProbeRelease();
         otaInProgress = false;
         T2CAN_SERIAL_PRINTLN("[OTA] Aborted");
     }
@@ -2258,6 +2423,7 @@ static void httpOtaFinish() {
     server.send(200, "application/json", otaStatusJson());
     if (ok) {
         delay(700);
+        bootGuardMarkExpectedRestart();
         restartT2CanSafely();
     }
 }
@@ -2925,6 +3091,32 @@ static void httpDriverMonitorCsv() {
 
 static void httpSystemStats() { server.send(200, "application/json", systemStatsToJson()); }
 
+static void httpHardwareStatus() {
+  String s;
+  s.reserve(420);
+  JsonWriterArduino jw(s);
+  const uint8_t state = __atomic_load_n(&canHardwareBootState, __ATOMIC_ACQUIRE);
+  jw.boolean("ok", !canHardwareFaultActive() && !canRecoverySafeDegraded &&
+                       !bootLoopSafeMode);
+  jw.string("boardId", T2CAN_BOARD_ID);
+  jw.string("boardName", T2CAN_BOARD_NAME);
+  jw.string("state", canHardwareBootStateName(state));
+  jw.boolean("txHeld", canTxAdministrativeHold);
+  jw.boolean("masterTxEnabled", featureMasterTxEnabled);
+  jw.boolean("canSafeDegraded", canRecoverySafeDegraded);
+  jw.u32("canSafeDegradedCount", canRecoverySafeDegradedCount);
+  jw.string("canSafeDegradedReason",
+            canRecoveryDiagnosticReasonName(canRecoverySafeDegradedReason));
+  jw.boolean("bootLoopSafeMode", bootLoopSafeMode);
+  jw.u32("unexpectedRestartStreak", rtcUnexpectedRestartStreak);
+  jw.boolean("mcpReady", mcpReady);
+  jw.boolean("twaiReady", twaiReady);
+  jw.string("canAController", T2CAN_CAN_A_CONTROLLER_NAME);
+  jw.u32("mcpClockMHz", (uint32_t)T2CAN_MCP_CLOCK_MHZ);
+  jw.finish();
+  server.send(200, "application/json", s);
+}
+
 
 
 // ─── Universal v3.3 profile / feature policy APIs ───────────────────
@@ -2969,7 +3161,7 @@ static String vehicleProfileStatusJson() {
 static String v3FeaturePolicyJson() {
   const bool doorCancelReported = (activeProfileBodyControlsSupported() || activeProfileUsesYlTopology()) && doorOpenCancelEnabled;
   String j;
-  j.reserve(470);
+  j.reserve(1600);
   JsonWriterArduino jw(j);
   jw.boolean("ok", true);
   jw.boolean("lab", labMenuEnabled);
@@ -2980,14 +3172,144 @@ static String v3FeaturePolicyJson() {
   jw.boolean("tlsscRestore", tlsscRestoreEnabled);
   jw.boolean("tlsscRestoreSupported", activeProfileTlsscRestoreSupported());
   jw.boolean("tlsscNoReboot", tlsscNoRebootEnabled);
-  jw.boolean("tlsscNoRebootReady", tlsscReplayCacheValid);
+  jw.boolean("tlsscNoRebootSupported", activeProfileTlsscNoRebootSupported());
+  writeTlsscReplayDiagnostics(jw);
+  TlsscReplayStatePure replay = {};
+  tlsscReplaySnapshot(replay);
   jw.boolean("tlsscNoRebootPending",
-             tlsscNoRebootEnabled && !tlsscReplayCacheValid);
-  jw.boolean("tlsscNoRebootSupported", activeProfileTlsscRestoreSupported());
+             tlsscNoRebootEnabled &&
+             tlsscNoRebootStrategyProactivePure(tlsscNoRebootStrategy) &&
+             (!tlsscReplayCacheValid || !tlsscReplayCachePersisted));
+  jw.string("tlsscReplayState", tlsscReplayStateNamePure(replay.state));
+  jw.string("tlsscReplayStop", tlsscReplayStopNamePure(replay.stopReason));
+  jw.u32("tlsscReplayFrames", (uint32_t)replay.frames);
+  jw.u32("tlsscReplayYields", (uint32_t)replay.yields);
   jw.boolean("bannedSupported", activeProfileBannedCarSupported());
   jw.boolean("s3xy", s3xyBluetoothMasterIsEnabled());
+  jw.boolean("masterTxEnabled", featureMasterTxEnabled);
+  jw.boolean("canSafeDegraded", canRecoverySafeDegraded);
   jw.finish();
   return j;
+}
+
+static bool featureMasterTxPersist(bool enabled) {
+  Preferences p;
+  if (!p.begin("features", false)) return false;
+  const bool ok = p.putBool("masterTx", enabled) > 0u;
+  p.end();
+  return ok;
+}
+
+static String featureMasterTxJson() {
+  String out;
+  JsonWriterArduino jw(out);
+  jw.boolean("ok", true);
+  jw.boolean("enabled", featureMasterTxEnabled);
+  jw.boolean("canSafeDegraded", canRecoverySafeDegraded);
+  jw.finish();
+  return out;
+}
+
+static void httpFeatureMasterTx() {
+  if (server.method() == HTTP_GET) {
+    server.send(200, "application/json", featureMasterTxJson());
+    return;
+  }
+  bool enabled = false;
+  if (!httpBoolArg("enabled", enabled)) {
+    server.send(400, "application/json",
+                "{\"ok\":false,\"error\":\"invalid enabled\"}");
+    return;
+  }
+  if (!featureMasterTxPersist(enabled)) {
+    server.send(500, "application/json",
+                "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
+    return;
+  }
+  setFeatureMasterTxEnabledRuntime(enabled);
+  server.send(200, "application/json", featureMasterTxJson());
+}
+
+static String summonRangeJson() {
+  const uint32_t now = (uint32_t)millis();
+  bool enabled, carValid, phoneValid;
+  uint32_t carMs, phoneMs, carRx, phoneRx, goalRx, txOk, txFail, blocked;
+  portENTER_CRITICAL(&summonRangeMux);
+  enabled = summonRangeEnabled;
+  carValid = summonRangeCarValid;
+  phoneValid = summonRangePhoneValid;
+  carMs = summonRangeCarMs;
+  phoneMs = summonRangePhoneMs;
+  carRx = summonRangeCarRx;
+  phoneRx = summonRangePhoneRx;
+  goalRx = summonRangeGoalRx;
+  txOk = summonRangeTxOk;
+  txFail = summonRangeTxFail;
+  blocked = summonRangeBlocked;
+  portEXIT_CRITICAL(&summonRangeMux);
+  String out;
+  JsonWriterArduino jw(out);
+  jw.boolean("ok", true);
+  jw.boolean("enabled", enabled);
+  jw.boolean("supported", summonRangeSupported());
+  jw.boolean("active", enabled && carValid && phoneValid &&
+      (uint32_t)(now - carMs) <= SUMMON_RANGE_STALE_MS &&
+      (uint32_t)(now - phoneMs) <= SUMMON_RANGE_STALE_MS);
+  jw.boolean("carPosValid", carValid);
+  jw.boolean("phonePosValid", phoneValid);
+  jw.u32("carAgeMs", carValid ? now - carMs : 999999u);
+  jw.u32("phoneAgeMs", phoneValid ? now - phoneMs : 999999u);
+  jw.u32("carRx", carRx);
+  jw.u32("phoneRx", phoneRx);
+  jw.u32("goalRx", goalRx);
+  jw.u32("txOk", txOk);
+  jw.u32("txFail", txFail);
+  jw.u32("blocked", blocked);
+  jw.finish();
+  return out;
+}
+
+static void httpSummonRange() {
+  if (server.method() == HTTP_GET) {
+    server.send(200, "application/json", summonRangeJson());
+    return;
+  }
+  bool enabled = false;
+  if (!httpBoolArg("enabled", enabled)) {
+    server.send(400, "application/json",
+                "{\"ok\":false,\"error\":\"invalid enabled\"}");
+    return;
+  }
+  if (enabled && !summonRangeSupported()) {
+    server.send(409, "application/json",
+                "{\"ok\":false,\"error\":\"requires Standard Body + Chassis\"}");
+    return;
+  }
+  if (!summonRangePersist(enabled)) {
+    server.send(500, "application/json",
+                "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
+    return;
+  }
+  portENTER_CRITICAL(&summonRangeMux);
+  const bool changed = summonRangeEnabled != enabled;
+  if (changed) {
+    // A newly enabled session must learn fresh stock coordinates; never reuse
+    // a template captured before the user changed the switch.
+    summonRangeCarValid = false;
+    summonRangePhoneValid = false;
+    summonRangeCarMs = 0u;
+    summonRangePhoneMs = 0u;
+    summonRangeCarEpoch = 0u;
+    summonRangePhoneEpoch = 0u;
+    summonRangeStockPrevMs = 0u;
+    summonRangeStockPeriodMs = 0u;
+    summonRangeLastTxValid = false;
+    summonRangeLastTxMs = 0u;
+    summonRangeBackoffUntilMs = 0u;
+  }
+  summonRangeEnabled = enabled;
+  portEXIT_CRITICAL(&summonRangeMux);
+  server.send(200, "application/json", summonRangeJson());
 }
 
 static bool httpBoolArg(const char *name, bool &out) {
@@ -3257,6 +3579,7 @@ static void httpProfileSelect() {
   }
   server.send(200, "application/json", "{\"ok\":true,\"rebooting\":true}");
   delay(300);
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 
@@ -3386,44 +3709,74 @@ static void httpFeatureTlsscRestore() {
     server.send(500, "application/json", "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
     return;
   }
-  // Restore and No-Reboot are confirmed together: enabling Restore turns
-  // No-Reboot on, disabling Restore clears it. Replay itself still waits for
-  // the next boot and for a cached stock 0x331.
-  if (!tlsscNoRebootPersist(enabled)) {
+  // Restore and No-Reboot are confirmed together on the verified Standard
+  // Body+Chassis route. Other profiles retain reactive restore only.
+  const bool noRebootEnabled = enabled && activeProfileTlsscNoRebootSupported();
+  if (!tlsscNoRebootPersist(noRebootEnabled)) {
     server.send(500, "application/json", "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
     return;
   }
   featureCfgRuntimeRestore(next);
-  tlsscNoRebootEnabled = enabled;
+  tlsscNoRebootEnabled = noRebootEnabled;
   tlsscReplayBootEligible = false;
   tlsscReplayReset();
   server.send(200, "application/json", v3FeaturePolicyJson());
 }
 
 static void httpFeatureTlsscNoReboot() {
-  bool enabled;
-  if (!httpBoolArg("enabled", enabled)) {
+  const bool hasEnabled = server.hasArg("enabled");
+  const bool hasStrategy = server.hasArg("scheme");
+  if (!hasEnabled && !hasStrategy) {
+    server.send(400, "application/json",
+                "{\"ok\":false,\"error\":\"enabled or scheme required\"}");
+    return;
+  }
+  bool enabled = tlsscNoRebootEnabled;
+  if (hasEnabled && !httpBoolArg("enabled", enabled)) {
     server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid enabled\"}");
     return;
   }
+  uint8_t strategy =
+      tlsscNoRebootStrategySanitizePure(tlsscNoRebootStrategy);
+  if (hasStrategy) {
+    const String raw = server.arg("scheme");
+    if (raw.length() != 1u || raw.charAt(0) < '1' || raw.charAt(0) > '5') {
+      server.send(400, "application/json",
+                  "{\"ok\":false,\"error\":\"scheme must be 1 to 5\"}");
+      return;
+    }
+    strategy = tlsscNoRebootStrategySanitizePure(
+        (uint8_t)(raw.charAt(0) - '0'));
+  }
   // Kept for API compatibility only. Automatic replay is managed by EAP
   // Restore and cannot be changed independently anymore.
-  if (enabled != tlsscRestoreEnabled) {
+  const bool managedEnabled =
+      tlsscRestoreEnabled && activeProfileTlsscNoRebootSupported();
+  if (hasEnabled && enabled != managedEnabled) {
     server.send(409, "application/json", "{\"ok\":false,\"error\":\"automatic restore is managed by EAP\"}");
     return;
   }
-  if (enabled && (!activeProfileTlsscRestoreSupported() || !tlsscRestoreEnabled)) {
+  if (hasEnabled && enabled &&
+      (!activeProfileTlsscNoRebootSupported() || !tlsscRestoreEnabled)) {
     server.send(409, "application/json", "{\"ok\":false,\"error\":\"TLSSC Restore must be enabled first\"}");
     return;
   }
-  if (!tlsscNoRebootPersist(enabled)) {
+  if (hasEnabled && !tlsscNoRebootPersist(enabled)) {
     server.send(500, "application/json", "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
     return;
   }
-  tlsscNoRebootEnabled = enabled;
-  if (!enabled) {
-    // Turning the switch off retires this boot's replay for good; turning it on
-    // does not arm anything, so replay always starts from the next boot.
+  if (hasStrategy && strategy != tlsscNoRebootStrategy &&
+      !tlsscNoRebootStrategyPersist(strategy)) {
+    server.send(500, "application/json", "{\"ok\":false,\"error\":\"Strategy could not be saved\"}");
+    return;
+  }
+  const bool strategyChanged = strategy != tlsscNoRebootStrategy;
+  tlsscNoRebootEnabled = managedEnabled;
+  tlsscNoRebootStrategy = strategy;
+  if (!managedEnabled || strategyChanged) {
+    // A strategy change never starts injection in the middle of a session.
+    // R9/high-priority apply on the next device boot; wake strategies apply on
+    // the next vehicle wake; stock-follow takes effect on the next stock frame.
     tlsscReplayBootEligible = false;
     tlsscReplayReset();
   }
@@ -3441,9 +3794,10 @@ static void httpFeatureS3xy() {
 }
 
 static bool resetFirmwareSettingsPreserveProfileAndBle() {
-  // Deliberately preserve v3profile, wifiap, s3xy and s3xyreg. t2meta is internal
+  // Deliberately preserve v3profile, wifiap, s3xy, s3xyreg and canpins.
+  // The confirmed hardware route is not a user preference. t2meta is internal
   // schema metadata and is also preserved so a settings reset cannot replay
-  // old migrations.
+  // old migrations. Full factory reset and keep-BLE reset clear canpins.
   static const char *const clearNamespaces[] = {
     "nag", "summon", "lab3f8", "ulc", "alc293lab", "countrylab", "r79lab", "r79", "lanegraph",
     "researchcap", "features", "labv3fd", "preheat", "dynbrake", "hbstrobe", "gpioctl"
@@ -3498,7 +3852,8 @@ static bool resetNvsKeepBleClearApplicationNamespaces() {
   static const char *const clearNamespaces[] = {
     "v3profile", "wifiap", "nag", "summon", "lab3f8", "ulc",
     "alc293lab", "countrylab", "r79lab", "r79", "lanegraph", "researchcap", "features",
-    "canDiag", "t2meta", "labv3fd", "preheat", "dynbrake", "hbstrobe", "gpioctl", "disclaim"
+    "canDiag", "t2meta", "labv3fd", "preheat", "dynbrake", "hbstrobe", "gpioctl", "disclaim",
+    "canpins"
   };
   static_assert(
       sizeof(clearNamespaces) / sizeof(clearNamespaces[0]) ==
@@ -3549,6 +3904,7 @@ static void httpResetNvsPreserveS3xyBle() {
                 "{\"ok\":true,\"rebooting\":true,\"profileSetup\":true,\"blePreserved\":true}");
   }
   delay(300);
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 
@@ -3591,6 +3947,7 @@ static void httpResetFirmwareSettings() {
   portEXIT_CRITICAL(&blinkAMux);
   server.send(200, "application/json", "{\"ok\":true,\"rebooting\":true,\"profilePreserved\":true,\"blePreserved\":true}");
   delay(300);
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 
@@ -3607,6 +3964,7 @@ static void httpFactoryReset() {
               ok ? "{\"ok\":true,\"rebooting\":true}"
                  : "{\"ok\":false,\"error\":\"factory reset failed; rebooting safe\"}");
   delay(300);
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 
@@ -3626,6 +3984,7 @@ static void httpRebootT2Can() {
   }
   server.send(200, "application/json", "{\"ok\":true,\"action\":\"rebooting\"}");
   delay(250);
+  bootGuardMarkExpectedRestart();
   restartT2CanSafely();
 }
 
@@ -5311,7 +5670,7 @@ static String homeFastSnapshotToJson() {
   twai_status_info_t twaiHome = {};
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
-  String j; j.reserve(820);
+  String j; j.reserve(900);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5344,9 +5703,11 @@ static String homeFastSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
+  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
+  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
   jw.beginObject("r79");
   jw.string("txState", r79RuntimeStateName(r79RuntimeLocal.state));
@@ -5655,7 +6016,7 @@ static String homeSnapshotToJson() {
   const bool twaiHomeOk = twai_get_status_info(&twaiHome) == ESP_OK;
 
   String j;
-  j.reserve(1550);
+  j.reserve(1640);
   JsonWriterArduino jw(j);
   jw.beginObject("nag");
   jw.fixed("torque", (int32_t)nagRealTorqueCenti, 2u);
@@ -5715,9 +6076,11 @@ static String homeSnapshotToJson() {
   jw.boolean("mcpTrafficSeen", traffic.mcpSeen);
   jw.boolean("mcpTrafficOnline", traffic.mcpOnline);
   jw.u32("mcpTrafficAgeMs", traffic.mcpAgeMs);
+  jw.u32("mcpRxCount", traffic.mcpCount);
   jw.boolean("twaiTrafficSeen", traffic.twaiSeen);
   jw.boolean("twaiTrafficOnline", traffic.twaiOnline);
   jw.u32("twaiTrafficAgeMs", traffic.twaiAgeMs);
+  jw.u32("twaiRxCount", traffic.twaiCount);
   jw.endObject();
 
   jw.beginObject("r79");
@@ -5875,6 +6238,21 @@ static bool resetRuntimeStats() {
   sumRx1016 = 0;
   summonConfirmedGearTransitions = 0;
   portEXIT_CRITICAL(&stateMux);
+
+  portENTER_CRITICAL(&tlsscReplayMux);
+  tlsscReplayTxOk = 0;
+  tlsscReplayTxFail = 0;
+  tlsscReplayTxBusy = 0;
+  tlsscReplayTxGated = 0;
+  tlsscReplayTxFailureStops = 0;
+  tlsscReplayTxFailConsecutive = 0;
+  tlsscReplayLastError = ESP_OK;
+  tlsscReplayLastOutcome = TLSSC_REPLAY_TX_GATED_PURE;
+  tlsscReplayStockRx = 0;
+  tlsscReplayStockGapEvents = 0;
+  tlsscReplayLastStockGapMs = 0;
+  tlsscReplayMaxStockGapMs = 0;
+  portEXIT_CRITICAL(&tlsscReplayMux);
 
   portENTER_CRITICAL(&r79LabMux);
   r79LabTxOk = 0;
@@ -6038,10 +6416,13 @@ static void webTask(void *arg) {
   WiFi.mode(WIFI_AP);
   delay(100);
   String ssid, password;
-  wifiApLoadConfig(ssid, password);
-  while (!wifiApActivate(ssid, password, true)) {
+  while (!wifiApActiveSsid.length()) {
+    if (wifiApLoadConfig(ssid,password) && wifiApActivate(ssid,password)) break;
     T2CAN_SERIAL_PRINTLN("WiFi: Failed to start AP, retrying...");
-    vTaskDelay(pdMS_TO_TICKS(3000));
+    for (int i = 0; i < 30; ++i) {
+      MobileSetup::poll();
+      vTaskDelay(pdMS_TO_TICKS(100));
+    }
   }
 #if T2CAN_SERIAL_DIAGNOSTICS
   IPAddress ip = WiFi.softAPIP();
@@ -6060,6 +6441,12 @@ static void webTask(void *arg) {
   server.on("/api/system/factory-reset", HTTP_POST, httpFactoryReset);
   server.on("/api/system/reset-nvs-keep-ble", HTTP_POST, httpResetNvsPreserveS3xyBle);
   server.on("/api/system/reboot", HTTP_POST, httpRebootT2Can);
+  server.on("/api/hardware/status", HTTP_GET, httpHardwareStatus);
+  static const char *accessHeaders[] = {"Origin", "X-TeHaoWu-Client"};
+  server.collectHeaders(accessHeaders, 2);
+  server.on("/api/mobile-access/session", HTTP_GET, httpMobileSession);
+  server.on("/api/mobile-access/enroll", HTTP_POST, [](){httpMobileAccess(false);});
+  server.on("/api/mobile-access/password", HTTP_POST, [](){httpMobileAccess(true);});
   server.on("/api/wifi/status", HTTP_GET, httpWifiStatus);
   server.on("/api/wifi/apply", HTTP_POST, httpWifiApply);
   server.on("/api/ota/status", HTTP_GET, httpOtaStatus);
@@ -6107,6 +6494,10 @@ server.on("/update", HTTP_POST, httpOtaFinish, httpOtaUpload);
     server.on("/api/lab/driver-window/stats", HTTP_GET, httpDriverWindowLabStats);
     server.on("/api/lab/driver-window/open", HTTP_POST, httpDriverWindowLabOpen);
     server.on("/api/features/status", HTTP_GET, httpFeatureStatus);
+    server.on("/api/features/master-tx", HTTP_GET, httpFeatureMasterTx);
+    server.on("/api/features/master-tx", HTTP_POST, httpFeatureMasterTx);
+    server.on("/api/lab/summon-range", HTTP_GET, httpSummonRange);
+    server.on("/api/lab/summon-range", HTTP_POST, httpSummonRange);
     server.on("/api/features/door-cancel", HTTP_POST, httpFeatureDoorCancel);
     server.on("/api/features/ap-drive-profile", HTTP_POST, httpFeatureApDriveProfile);
     server.on("/api/features/banned", HTTP_POST, httpFeatureBanned);
@@ -6180,8 +6571,15 @@ server.on("/update", HTTP_POST, httpOtaFinish, httpOtaUpload);
   }
   server.begin();
 
+  uint32_t lastTlsscCacheFlushMs = 0;
   for (;;) {
-    server.handleClient();
+    MobileSetup::poll();
+    if (!MobileSetup::restartAt) server.handleClient();
+    const uint32_t now = (uint32_t)millis();
+    if ((uint32_t)(now - lastTlsscCacheFlushMs) >= 1000u) {
+      lastTlsscCacheFlushMs = now;
+      tlsscReplayCacheFlush();
+    }
     webBeat++;
     vTaskDelay(1);
   }

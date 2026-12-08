@@ -249,7 +249,7 @@ static bool lab3f8AutosteerGateOpen(uint32_t now);
 static bool lab3f8AnyOverrideSelected();
 static void injectDriverAssistControl(const twai_message_t &src);
 static bool injectUlcSnooze3fdMux1(const twai_message_t &src);
-static bool doInjectTlsscRestore(const twai_message_t &src);
+static void doInjectTlsscRestore(const twai_message_t &src);
 static R79RuntimeStatus r79RuntimeStatusSnapshot(uint32_t now);
 static bool r79LabTransmitShadow(const uint8_t *stock, uint32_t now, uint8_t txKind);
 static void r79LabRetryTick();
@@ -334,13 +334,15 @@ static void requestCanSubsystemRestart(uint8_t reason, uint8_t diagReason);
 static bool recoveryMcpColdInit();
 static bool recoveryTwaiInstallFresh();
 static bool recoveryTwaiFullReinit();
-static void recoveryStopCanTasks();
+static bool recoveryStopCanTasks(uint32_t timeoutMs);
 static bool recoveryStartCanTasks();
 static bool recoveryHardReinitialize(uint8_t reason, uint8_t diagReason);
 static void canSupervisorTask(void* arg);
 
 static bool prepareCanForMaintenance();
 static void restartT2CanSafely();
+static void bootGuardMarkExpectedRestart();
+static void bootGuardMarkStableIfDue();
 
 static inline bool continuousApOwnsInputRoute(ContApRoute route);
 
